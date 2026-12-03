@@ -39,9 +39,33 @@ This Home Assistant Integration allows you to:
 
 ### Camera PIR Bursts & Media
 On PowerMaster panels with Camera PIR detectors (e.g., Next CAM PG2) and `direct_connection` enabled:
-- Each camera exposes a **Download Image** button and an **Image Download Progress** sensor (`0–100%`) with a 10 s cooldown between requests to avoid overloading the panel.
-- Received `F4` transfers use CRC-16-CCITT flow acknowledgements, automatic truncated `DHT` header repair, and cross-retry chunk merging.
+- Each camera exposes a **Download Image** button and an **Image Download Progress** sensor (`0–100%`) with a 10 s cooldown between requests to avoid overloading the panel. While any download is in progress, **Download Image** is disabled across all camera entities to prevent overlapping transfers.
+- Received `F4` transfers use CRC-16-CCITT flow acknowledgements, automatic truncated `DHT` header repair, cross-retry chunk merging, a balanced quality gate (`>= 85%` completeness or 2 attempts), and a 45 s `F4` inactivity timeout to clear stalled downloads cleanly.
 - Every frame in the burst (`img_01.jpg`..`img_10.jpg`) is saved under `<media>/visonic/zone_<id>_<location>/<timestamp>/` along with an animated `animation.gif` (via Pillow) and `video.mp4` (when `ffmpeg` is available), visible in **Media → Local Media → visonic**.
+
+| Camera PIR Device & Download Button | Media Library: Zone Folders |
+| :---: | :---: |
+| ![Camera PIR device in Home Assistant](docs/images/ha_camera_pir_device.jpg) | ![Visonic media folders by zone](docs/images/ha_media_visonic_zones.jpg) |
+
+| Capture Timestamps per Zone | Burst Files (`animation.gif`, `img_01.jpg`..`img_10.jpg`, `video.mp4`) |
+| :---: | :---: |
+| ![Capture timestamp folders](docs/images/ha_media_zone_timestamps.jpg) | ![Burst files inside capture folder](docs/images/ha_media_burst_files.jpg) |
+
+### Direct Ethernet-to-Serial Adapter (`USR-TCP232-E2`) & `38400` bps on PowerMaster
+When connecting directly to a PowerMaster panel using a **USR-TCP232-E2** (or compatible USR-IOT) Ethernet-to-TTL/RS-232 adapter, the integration can automatically switch both the panel and the adapter from `9600` bps to `38400` bps when entering PowerLink mode (dramatically speeding up Camera PIR burst downloads):
+
+1. **Adapter configuration (`USR-TCP232-E2` web UI → `TTL1`):**
+   - `Baud Rate`: `9600` bps (initial startup speed)
+   - `Data Size` / `Parity` / `Stop Bits` / `Flow Mode`: `8` / `None` / `1` / `NONE`
+   - **`Sync Baudrate(RF2217 Similar)`**: **Enabled (checked)** — allows the integration to switch the adapter to `38400` bps via USR's 8-byte *Similar RFC2217* command (`55 AA 55 00 96 00 03 99`)
+   - `Socket A` → `Work Mode`: `TCP Server`, `Local Port`: `5002` (matching your HA port), `TCP Server MAX Sockets`: `1` (`KICK`)
+   - Click **Save**
+2. **Home Assistant integration configuration:**
+   - Connection type: **Ethernet** (`host` and `port`, e.g. `5002`)
+   - Leave **ESPHome baudrate entity** (`esphome_entity_select`) **empty**
+   - In **Configure → Panel arm/disarm settings**, enable **Direct connection to the alarm (no proxy)** (`direct_connection`)
+
+![USR-TCP232-E2 TTL1 configuration](docs/images/usr_tcp232_e2_ttl1.jpg)
 
 ## Documentation (Wiki)
 Full documentation is maintained in this repository's Wiki:
@@ -89,9 +113,33 @@ Con esta integración de Home Assistant puedes:
 
 ### Ráfagas de Cámaras PIR y Multimedia
 En paneles PowerMaster con detectores Camera PIR (p. ej. Next CAM PG2) y `direct_connection` activo:
-- Cada cámara expone el botón **Download Image** y el sensor **Image Download Progress** (`0–100 %`), con un cooldown de 10 s entre peticiones para no saturar la central.
-- Las transferencias `F4` utilizan acuses CRC-16-CCITT, reparación automática de cabecera JPEG `DHT` truncada y fusión de bloques entre reintentos.
+- Cada cámara expone el botón **Download Image** y el sensor **Image Download Progress** (`0–100 %`), con un cooldown de 10 s entre peticiones para no saturar la central. Mientras haya una descarga en curso, el botón **Download Image** queda deshabilitado en todas las cámaras para evitar solapamientos.
+- Las transferencias `F4` utilizan acuses CRC-16-CCITT, reparación automática de cabecera JPEG `DHT` truncada, fusión de bloques entre reintentos, umbral de calidad equilibrado (`>= 85 %` o 2 intentos) y timeout de inactividad `F4` de 45 s para cerrar descargas atascadas.
 - Todos los fotogramas de la ráfaga (`img_01.jpg`..`img_10.jpg`) se guardan en `<media>/visonic/zone_<id>_<ubicacion>/<fecha_hora>/` junto con `animation.gif` (Pillow) y `video.mp4` (si `ffmpeg` está disponible), accesibles desde **Medios → Local Media → visonic**.
+
+| Dispositivo Camera PIR y botón de descarga | Biblioteca de Medios: carpetas por zona |
+| :---: | :---: |
+| ![Dispositivo Camera PIR en Home Assistant](docs/images/ha_camera_pir_device.jpg) | ![Carpetas visonic por zona en Medios](docs/images/ha_media_visonic_zones.jpg) |
+
+| Capturas ordenadas por fecha/hora | Archivos de la ráfaga (`animation.gif`, `img_01.jpg`..`img_10.jpg`, `video.mp4`) |
+| :---: | :---: |
+| ![Carpetas con fecha y hora de cada captura](docs/images/ha_media_zone_timestamps.jpg) | ![Archivos de la ráfaga dentro de la carpeta](docs/images/ha_media_burst_files.jpg) |
+
+### Adaptador Ethernet-Serie directo (`USR-TCP232-E2`) y `38400` bps en PowerMaster
+Al conectar directamente a un panel PowerMaster mediante un adaptador **USR-TCP232-E2** (o USR-IOT compatible), la integración puede subir automáticamente tanto el panel como el adaptador de `9600` bps a `38400` bps al entrar en modo PowerLink (acelerando enormemente la descarga de imágenes de cámaras PIR):
+
+1. **Configuración del adaptador (web del `USR-TCP232-E2` → `TTL1`):**
+   - `Baud Rate`: `9600` bps (velocidad inicial al arrancar)
+   - `Data Size` / `Parity` / `Stop Bits` / `Flow Mode`: `8` / `None` / `1` / `NONE`
+   - **`Sync Baudrate(RF2217 Similar)`**: **Activado (marcado)** — permite que la integración cambie la velocidad del adaptador a `38400` bps mediante la trama USR de 8 bytes *Similar RFC2217* (`55 AA 55 00 96 00 03 99`)
+   - `Socket A` → `Work Mode`: `TCP Server`, `Local Port`: `5002` (el mismo puerto configurado en HA), `TCP Server MAX Sockets`: `1` (`KICK`)
+   - Pulsa **Save**
+2. **Configuración en Home Assistant:**
+   - Tipo de conexión: **Ethernet** (`host` y `port`, p. ej. `5002`)
+   - Deja vacío el campo **Entidad de baudios ESPHome** (`esphome_entity_select`)
+   - En **Configurar → Ajustes de armado y desarmado del panel**, activa **Conexión directa con la alarma (sin proxy)** (`direct_connection`)
+
+![Configuración TTL1 del USR-TCP232-E2](docs/images/usr_tcp232_e2_ttl1.jpg)
 
 ## Documentación (Wiki)
 Toda la documentación actualizada está disponible en la Wiki de este repositorio:
