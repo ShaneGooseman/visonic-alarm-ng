@@ -1,27 +1,67 @@
 # Changelog
 
-Todos los cambios relevantes de este fork. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
-y el versionado [SemVer](https://semver.org/lang/es/).
+Todos los cambios relevantes de **Visonic Alarm NG** (`visonic_alarm_ng`), forked desde [davesmeghead/visonic](https://github.com/davesmeghead/visonic) (`0.12.6.0`). El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado [SemVer](https://semver.org/lang/es/).
 
-All notable changes to this fork. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
-and [SemVer](https://semver.org/).
+All notable changes to **Visonic Alarm NG** (`visonic_alarm_ng`), forked from [davesmeghead/visonic](https://github.com/davesmeghead/visonic) (`0.12.6.0`). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [SemVer](https://semver.org/).
 
 ## [1.2.0] - 2026-12-03
 
+Primera release de **Visonic Alarm NG** (`visonic_alarm_ng`), que consolida toda la modernización realizada desde el fork de `davesmeghead/visonic` (`0.12.6.0`) junto con la compatibilidad exclusiva para Home Assistant `2026.12.0+`.
+
+Initial release of **Visonic Alarm NG** (`visonic_alarm_ng`), consolidating all modernization work since the fork from `davesmeghead/visonic` (`0.12.6.0`) together with dedicated Home Assistant `2026.12.0+` compatibility.
+
 ### Español
 
-#### Cambiado / Compatibilidad
+#### Compatibilidad, dominio y marca (`Visonic Alarm NG`)
+- **Dominio e identidad independientes:** renombrado el dominio a `visonic_alarm_ng` (`custom_components/visonic_alarm_ng/`) para publicar en HACS sin conflicto con `davesmeghead/visonic`, con nuevos iconos y logos (`brand/`), títulos actualizados en 5 idiomas (`EN`, `ES`, `FR`, `IT`, `NL`) y wiki bilingüe en GitHub.
+- **Versión mínima de Home Assistant fijada en `2026.12.0` (`hacs.json`):** compatible con Home Assistant `2026.12.0` o superior (Python 3.14+).
+- **`core/client.py`:** eliminado el import de `UNDEFINED` y `UndefinedType` de `homeassistant.helpers.entity` (retirado en HA 2026.12.0); `suggested_area` se pasa a `device_registry.async_get_or_create` únicamente cuando tiene valor, y `getMyString()` delega en `getDevicePrefix()` para evitar dispositivos duplicados.
+- **`alarm_control_panel.py`:** `self._attr_device_info` se construye con `DeviceInfo(...)` en lugar de un `dict` plano.
 
-- **Versión mínima de Home Assistant fijada en `2026.12.0` (`hacs.json`).** A partir de este punto la integración **solo es compatible con Home Assistant `2026.12.0` o superior** (Python 3.14+).
-- **`core/client.py`:** Eliminado el import de `UNDEFINED` y `UndefinedType` desde `homeassistant.helpers.entity` (retirado en HA 2026.12.0); `suggested_area` se pasa a `device_registry.async_get_or_create` únicamente cuando tiene valor.
-- **`alarm_control_panel.py`:** `self._attr_device_info` pasa a construirse con `DeviceInfo(...)` en lugar de un `dict` plano, alineado con el modelo `dataclass` de `DeviceInfo` en HA 2026.11/2026.12.
-- **CI (`.github/workflows/ha-tests.yaml`):** Actualizado el *smoke test* de importación (`import-smoke`) a `2026.12.0`.
+#### Arquitectura y funcionalidades
+- **Arquitectura por capas:** código reorganizado en `core/` (cliente, transporte, coordinador de eventos, registro y esquema) y `protocol/` (protocolo, enums, EPROM y helpers); `examples/` movido fuera del paquete de integración para no distribuirse en HACS.
+- **Entidades nativas por zona:** sensores binarios de diagnóstico (`Tamper`, `Batería`) y sensores de medición (`Temperatura` °C e `Iluminancia` lx) en detectores PowerMaster compatibles.
+- **Flujo de configuración y reconfiguración:** flujo `reconfigure` en caliente (Ethernet/USB sin borrar la integración), `OptionsFlow` combinando `data` y `options` sin abortar con `device_error`, y descripciones (`data_description`) en ES/EN.
+- **Interoperabilidad `visonic_proxy` (PowerLink 3.1):** soporte optimizado para `ShaneGooseman/visonic_proxy` (socket `5002` / WebSocket `8082`) y omisión de `Send.ALIVE` en modo bridge.
+
+#### Rendimiento y fiabilidad
+- **Camino de recepción ×3,35 más rápido** (`51 → 171 flujos/s` en `WARNING`, `39 → 92` en `DEBUG`): eliminadas funciones anidadas por byte, tabla de despacho `pmDecodeMessage` constante, logging perezoso, `strlog` con `collections.deque(maxlen=1000)`, eliminados imports no usados en arranque y formateo innecesario en `translateLanguage`.
+- **APIs modernas y asincronía completa:** `Entity`/`Device` Registry, `has_entity_name`, ciclo de vida de `ConfigEntry` (`ConfigEntryError` / `ConfigEntryNotReady`), reconexión con backoff exponencial, re-vinculación de entidades sin duplicar `unique_id`, entidades de alarma por partición idempotentes con `update_before_add=True`, y cola de envío síncrona (`_add_message_to_send_queue`).
+- **Correcciones de protocolo y entidades:** resolución real de `entity_id` en `alarm_panel_zoneinfo` y eventos (respetando renombrados), guardas contra tramas `A3`/`A6` truncadas o con secuencia `0`, `available` en entidad de imagen, `aioesphomeapi` importado de forma defensiva, retirada de código muerto peligroso (`cleanup_stale_entities`) y eliminación de argumentos por defecto mutables.
+
+#### Seguridad
+- **Rutas de log endurecidas (`core/event_log.py`):** se rechaza escribir archivos de eventos fuera del directorio de configuración de Home Assistant.
+- **Ofuscación de secretos:** `VisonicListEntry.__str__` oculta PIN/DownloadCode cuando `OBFUS` está activo.
+
+#### Calidad, pruebas y CI
+- **Baterías de pruebas:** tests unitarios (`tests/`), arnés de tramas doradas del protocolo (`test_protocol_golden.py`) y del secuenciador (`test_sequencer_golden.py`), pruebas de capa HA (`tests/ha/` y `tests/ha_2026_12/`) y guarda de dependencias (`test_manifest_dependencies.py`).
+- **Control de calidad y CI:** configuración fijada de Ruff y Mypy (`pyproject.toml` + `scripts/quality_gate.py`) y workflows de GitHub Actions para HACS, `hassfest`, `Quality gates`, `Run Tests` y `Home Assistant tests` (`2026.12.0`).
+
+---
 
 ### English
 
-#### Changed / Compatibility
+#### Compatibility, Domain & Branding (`Visonic Alarm NG`)
+- **Independent domain & identity:** renamed domain to `visonic_alarm_ng` (`custom_components/visonic_alarm_ng/`) for HACS publishing without conflicting with `davesmeghead/visonic`, with dedicated brand icons/logos (`brand/`), updated titles across 5 languages (`EN`, `ES`, `FR`, `IT`, `NL`), and a bilingual GitHub Wiki.
+- **Minimum Home Assistant version set to `2026.12.0` (`hacs.json`):** supports Home Assistant `2026.12.0` and newer (Python 3.14+).
+- **`core/client.py`:** removed `UNDEFINED` and `UndefinedType` imports from `homeassistant.helpers.entity` (removed in HA 2026.12.0); `suggested_area` is passed to `device_registry.async_get_or_create` only when set, and `getMyString()` delegates to `getDevicePrefix()` to prevent duplicate devices.
+- **`alarm_control_panel.py`:** `self._attr_device_info` is built using `DeviceInfo(...)` instead of a plain `dict`.
 
-- **Minimum Home Assistant version bumped to `2026.12.0` (`hacs.json`).** From this point onward, the integration **only supports Home Assistant `2026.12.0` and newer** (Python 3.14+).
-- **`core/client.py`:** Removed the `UNDEFINED` and `UndefinedType` import from `homeassistant.helpers.entity` (removed in HA 2026.12.0); `suggested_area` is now passed to `device_registry.async_get_or_create` only when set.
-- **`alarm_control_panel.py`:** `self._attr_device_info` is now constructed with `DeviceInfo(...)` instead of a plain `dict`, matching the `DeviceInfo` dataclass model in HA 2026.11/2026.12.
-- **CI (`.github/workflows/ha-tests.yaml`):** Updated the `import-smoke` job to `2026.12.0`.
+#### Architecture & Features
+- **Layered architecture:** codebase organized into `core/` (client, transport, event coordinator, registry, schema) and `protocol/` (protocol, enums, EPROM, helpers); `examples/` moved out of the integration directory so it is not shipped via HACS.
+- **Native per-zone entities:** diagnostic binary sensors (`Tamper`, `Battery`) and measurement sensors (`Temperature` °C, `Illuminance` lx) on supported PowerMaster detectors.
+- **Config & reconfigure flows:** in-place `reconfigure` flow (Ethernet/USB without removing the integration), `OptionsFlow` merging `data` and `options` cleanly, and UI `data_description` strings in EN/ES.
+- **`visonic_proxy` (PowerLink 3.1) interoperability:** tailored support for `ShaneGooseman/visonic_proxy` (socket `5002` / WebSocket `8082`) and skipping `Send.ALIVE` in bridge mode.
+
+#### Performance & Reliability
+- **×3.35 faster receive path** (`51 → 171 streams/s` at `WARNING`, `39 → 92` at `DEBUG`): removed per-byte nested functions, constant `pmDecodeMessage` dispatch table, lazy debug logging, `collections.deque(maxlen=1000)` for `strlog`, and removal of unused startup imports and eager `translateLanguage` formatting.
+- **Modern async APIs:** `Entity`/`Device` Registry, `has_entity_name`, `ConfigEntryError` / `ConfigEntryNotReady` lifecycle, exponential-backoff reconnection with entity rebinding, idempotent per-partition alarm entities with `update_before_add=True`, and synchronous send-queue insertion (`_add_message_to_send_queue`).
+- **Protocol & entity fixes:** real `entity_id` lookup in `alarm_panel_zoneinfo` and command events (preserving user renames), guards against truncated or zero-sequence `A3`/`A6` frames, `available` state on image entity, defensive `aioesphomeapi` import, removal of unsafe `cleanup_stale_entities` dead code, and removal of mutable default arguments.
+
+#### Security
+- **Hardened event log paths (`core/event_log.py`):** refuses writes outside the Home Assistant configuration directory.
+- **Secret obfuscation:** `VisonicListEntry.__str__` masks PIN/DownloadCode when `OBFUS` is enabled.
+
+#### Quality, Testing & CI
+- **Test suites:** unit tests (`tests/`), protocol & sequencer golden-frame harnesses (`test_protocol_golden.py`, `test_sequencer_golden.py`), Home Assistant layer tests (`tests/ha/`, `tests/ha_2026_12/`), and manifest dependency guard (`test_manifest_dependencies.py`).
+- **Quality gates & CI:** pinned Ruff and Mypy configuration (`pyproject.toml` + `scripts/quality_gate.py`) and GitHub Actions workflows for HACS, `hassfest`, `Quality gates`, `Run Tests`, and `Home Assistant tests` (`2026.12.0`).
