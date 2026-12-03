@@ -5819,7 +5819,7 @@ class PacketHandling(ProtocolBase):
         """Parse JPEG SOF marker to extract (width, height) without external dependencies."""
         length = len(buffer)
         if length < 4 or buffer[0] != 0xFF or buffer[1] != 0xD8:
-            log.debug(f"[_get_jpeg_dimensions] Invalid SOI or too short: length={length} head={toString(buffer[:8])}")
+            log.debug(f"[_get_jpeg_dimensions] Invalid SOI or too short: length={length} head={buffer[:8].hex(' ')}")
             return None
         idx = 2
         sof_markers = {

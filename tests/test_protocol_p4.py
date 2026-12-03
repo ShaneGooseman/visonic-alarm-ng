@@ -134,13 +134,13 @@ class TestProtocolP4(unittest.TestCase):
 
         # Attempt 1: receives c0, c1, c3, then times out / terminates
         self.assertTrue(mgr.setCurrent(zone=2, unique_id=0xC1, image_id=2, size=820, sequence=0x00, lastimage=False, totalimages=10))
-        for seq, c in zip((0x10, 0x20, 0x30), (c0, c1, c3)):
+        for seq, c in zip((0x10, 0x20, 0x30), (c0, c1, c3), strict=True):
             self.assertTrue(mgr.addData(bytearray(c), seq))
         mgr.terminateImage()
 
         # Attempt 2: receives c0, c2, c3, c4 (short EOI) -> merges c1 from attempt 1
         self.assertTrue(mgr.setCurrent(zone=2, unique_id=0xC1, image_id=2, size=820, sequence=0x40, lastimage=False, totalimages=10))
-        for seq, c in zip((0x50, 0x60, 0x70, 0x80), (c0, c2, c3, c4)):
+        for seq, c in zip((0x50, 0x60, 0x70, 0x80), (c0, c2, c3, c4), strict=True):
             self.assertTrue(mgr.addData(bytearray(c), seq))
         self.assertTrue(mgr.isImageComplete())
 
