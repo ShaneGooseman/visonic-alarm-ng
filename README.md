@@ -37,6 +37,12 @@ This Home Assistant Integration allows you to:
 - Reconfigure Ethernet/USB connection parameters in-place without removing the integration
 - Use Home Assistant UI in English, **Spanish**, French, Italian, and Dutch
 
+### Camera PIR Bursts & Media
+On PowerMaster panels with Camera PIR detectors (e.g., Next CAM PG2) and `direct_connection` enabled:
+- Each camera exposes a **Download Image** button and an **Image Download Progress** sensor (`0–100%`) with a 10 s cooldown between requests to avoid overloading the panel.
+- Received `F4` transfers use CRC-16-CCITT flow acknowledgements, automatic truncated `DHT` header repair, and cross-retry chunk merging.
+- Every frame in the burst (`img_01.jpg`..`img_10.jpg`) is saved under `<media>/visonic/zone_<id>_<location>/<timestamp>/` along with an animated `animation.gif` (via Pillow) and `video.mp4` (when `ffmpeg` is available), visible in **Media → Local Media → visonic**.
+
 ## Documentation (Wiki)
 Full documentation is maintained in this repository's Wiki:
 - **English:** [Wiki Home](https://github.com/ShaneGooseman/visonic-alarm-ng/wiki)
@@ -80,6 +86,12 @@ Con esta integración de Home Assistant puedes:
 - En paneles PowerMaster, disparar la sirena y alarmas de Pánico, Emergencia e Incendio, además de recuperar imágenes de cámaras PIR
 - Reconfigurar la conexión Ethernet/USB directamente desde la interfaz sin eliminar la integración
 - Utilizar la interfaz en **español**, inglés, francés, italiano y neerlandés
+
+### Ráfagas de Cámaras PIR y Multimedia
+En paneles PowerMaster con detectores Camera PIR (p. ej. Next CAM PG2) y `direct_connection` activo:
+- Cada cámara expone el botón **Download Image** y el sensor **Image Download Progress** (`0–100 %`), con un cooldown de 10 s entre peticiones para no saturar la central.
+- Las transferencias `F4` utilizan acuses CRC-16-CCITT, reparación automática de cabecera JPEG `DHT` truncada y fusión de bloques entre reintentos.
+- Todos los fotogramas de la ráfaga (`img_01.jpg`..`img_10.jpg`) se guardan en `<media>/visonic/zone_<id>_<ubicacion>/<fecha_hora>/` junto con `animation.gif` (Pillow) y `video.mp4` (si `ffmpeg` está disponible), accesibles desde **Medios → Local Media → visonic**.
 
 ## Documentación (Wiki)
 Toda la documentación actualizada está disponible en la Wiki de este repositorio:

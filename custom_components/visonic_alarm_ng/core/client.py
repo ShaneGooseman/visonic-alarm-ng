@@ -276,6 +276,7 @@ class VisonicClient:
             self.image_list = list()
             self.image_button_list: list[int] = list()
             self.zone_measurement_sensors: set[tuple[int, str]] = set()
+            self._camera_burst_stamps: dict[tuple[int, int], str] = {}
             self._created_sensor_ids: set[int] = set()
             self._created_switch_ids: set[int] = set()
             self._sensor_entities: dict[int, list[Any]] = {}
@@ -1105,6 +1106,41 @@ class VisonicClient:
             or (sensor.getLux() is not None and (dev_id, "lux") not in self.zone_measurement_sensors)
         ):
             self.hass.async_create_task(self.create_zone_measurement_entities(sensor))
+        if c == AlSensorCondition.CAMERA and sensor.hasJPG and getattr(sensor, "jpg_data", None):
+            self.hass.async_create_task(self._async_save_camera_media(sensor))
+
+    async def _async_save_camera_media(self, sensor: AlSensorDevice) -> None:
+        """Persist each Camera PIR frame and compose burst GIF/MP4 in Home Assistant media."""
+        from .camera_media import save_camera_burst_frame
+
+        dev_id = sensor.getDeviceID()
+        jpg_data = getattr(sensor, "jpg_data", None)
+        if dev_id is None or not jpg_data:
+            return
+        unique_id = int(getattr(sensor, "jpg_unique_id", 0))
+        image_id = int(getattr(sensor, "jpg_image_id", 0))
+        if image_id <= 0:
+            return
+        jpg_time = getattr(sensor, "jpg_time", None)
+        key = (dev_id, unique_id)
+        if key not in self._camera_burst_stamps:
+            stamp = jpg_time.strftime("%Y%m%d_%H%M%S") if jpg_time is not None else "burst"
+            self._camera_burst_stamps[key] = stamp
+        burst_stamp = self._camera_burst_stamps[key]
+        media_dirs = getattr(self.hass.config, "media_dirs", None) or {}
+        media_root = media_dirs.get("local") or self.hass.config.path("media")
+        try:
+            await self.hass.async_add_executor_job(
+                save_camera_burst_frame,
+                media_root,
+                dev_id,
+                sensor.getZoneLocation(),
+                image_id,
+                bytes(jpg_data),
+                burst_stamp,
+            )
+        except Exception as err:
+            self.logstate_debug(f"Failed to save camera burst media for zone {dev_id}: {err}")
     
     def onSwitchChange(self, switch : AlSwitchDevice):
         #self.logstate_debug(f"onSwitchChange {switch}")

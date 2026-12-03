@@ -4,6 +4,26 @@ Todos los cambios relevantes de **Visonic Alarm NG** (`visonic_alarm_ng`), forke
 
 All notable changes to **Visonic Alarm NG** (`visonic_alarm_ng`), forked from [davesmeghead/visonic](https://github.com/davesmeghead/visonic) (`0.12.6.0`). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [SemVer](https://semver.org/).
 
+## [1.2.9] - 2026-12-03
+
+### Español
+
+#### Añadido
+- **Guardado completo de ráfagas PIR y vídeo/GIF (`core/camera_media.py`, `core/client.py`):** guarda cada fotograma (`img_01.jpg`..`img_10.jpg`) en `<media>/visonic/zone_<id>_<ubicacion>/<fecha_hora>/` y genera automáticamente `animation.gif` (Pillow) y `video.mp4` (si `ffmpeg` está disponible) para verlos en *Medios → Local Media*.
+- **Documentación actualizada (`README.md`, `info.md`):** documentado el flujo de cámaras PIR, progreso de descarga, cooldown y guardado multimedia.
+
+#### Corregido
+- **Fin real de ráfaga al 100 % (`protocol/visonic.py`):** marca la descarga como `complete` (`100 %`) cuando `lastimage == True` o cuando `total_images != 255` e `image_id >= total_images`, evitando que el contador quede al `96 %`.
+
+### English
+
+#### Added
+- **Full Camera PIR burst & video/GIF saving (`core/camera_media.py`, `core/client.py`):** saves every frame (`img_01.jpg`..`img_10.jpg`) under `<media>/visonic/zone_<id>_<location>/<timestamp>/` and automatically builds `animation.gif` (Pillow) and `video.mp4` (when `ffmpeg` is available) for *Media → Local Media*.
+- **Updated documentation (`README.md`, `info.md`):** documented Camera PIR bursts, download progress, cooldown, and media storage.
+
+#### Fixed
+- **100% burst completion (`protocol/visonic.py`):** marks download progress as `complete` (`100%`) when `lastimage == True` or `total_images != 255` and `image_id >= total_images`, preventing the sensor from stalling at `96%`.
+
 ## [1.2.8] - 2026-12-03
 
 ### Español

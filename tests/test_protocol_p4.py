@@ -175,6 +175,36 @@ class TestProtocolP4(unittest.TestCase):
         self.assertFalse(mgr.hasStartedSequence())
         self.assertIn((0xC3, 2, 5020), mgr.ImageZone[2].retry_chunks)
 
+    def test_save_camera_burst_frame_writes_all_images(self) -> None:
+        """Each Camera PIR burst frame is saved individually under visonic/zone_<id>_<loc>/<burst>/."""
+        import importlib.util
+        import tempfile
+
+        spec = importlib.util.spec_from_file_location(
+            "camera_media",
+            VISONIC_DIR / "core" / "camera_media.py",
+        )
+        assert spec is not None and spec.loader is not None
+        camera_media = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(camera_media)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for idx in (1, 2, 3):
+                burst_dir = camera_media.save_camera_burst_frame(
+                    media_root=tmpdir,
+                    zone=3,
+                    location="upstairs",
+                    image_id=idx,
+                    jpg_data=b"\xff\xd8" + bytes([idx]) * 10 + b"\xff\xd9",
+                    burst_stamp="20261203_214758",
+                )
+            self.assertEqual(burst_dir.name, "20261203_214758")
+            self.assertEqual(burst_dir.parent.name, "zone_03_upstairs")
+            for idx in (1, 2, 3):
+                f = burst_dir / f"img_{idx:02d}.jpg"
+                self.assertTrue(f.exists())
+                self.assertEqual(f.read_bytes(), b"\xff\xd8" + bytes([idx]) * 10 + b"\xff\xd9")
+
 
 if __name__ == "__main__":
     unittest.main()
