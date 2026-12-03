@@ -104,8 +104,6 @@ class TestMarketplaceReadiness(unittest.TestCase):
         expected = {
             "icon.png": (256, 256),
             "icon@2x.png": (512, 512),
-            "dark_icon.png": (256, 256),
-            "dark_icon@2x.png": (512, 512),
             "logo.png": (768, 256),
             "logo@2x.png": (1536, 512),
             "dark_logo.png": (768, 256),
@@ -117,6 +115,14 @@ class TestMarketplaceReadiness(unittest.TestCase):
             self.assertEqual(raw[:8], b"\x89PNG\r\n\x1a\n", f"{filename} is not a valid PNG")
             w, h = struct.unpack(">II", raw[16:24])
             self.assertEqual((w, h), dims, f"{filename} dimensions mismatch: {(w, h)} != {dims}")
+        for base in ("icon.png", "icon@2x.png", "logo.png", "logo@2x.png"):
+            dark_path = brand_dir / f"dark_{base}"
+            if dark_path.exists():
+                self.assertNotEqual(
+                    dark_path.read_bytes(),
+                    (brand_dir / base).read_bytes(),
+                    f"dark_{base} must not be identical to {base} (hassfest BRAND_IMAGES)",
+                )
 
     def test_spanish_translation_matches_english_key_structure(self) -> None:
         import json
