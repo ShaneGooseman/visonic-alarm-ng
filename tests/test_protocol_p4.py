@@ -162,6 +162,19 @@ class TestProtocolP4(unittest.TestCase):
             bytearray.fromhex("0d f4 07 00 01 04 55 1e 01 00 15 21 0a"),
         )
 
+    def test_terminate_if_exceeded_timeout_preserves_chunks(self) -> None:
+        """Stalled F4 image terminates after timeout and keeps partial chunks for retry."""
+        mgr = pyhelper.AlImageManager()
+        mgr.create(2, 11)
+        self.assertTrue(mgr.setCurrent(zone=2, unique_id=0xC3, image_id=2, size=5020, sequence=0x00, lastimage=False, totalimages=10))
+        self.assertTrue(mgr.addData(bytearray(b"\xff\xd8" + b"\x11" * 190), 0x10))
+        img = mgr._current_image()
+        self.assertIsNotNone(img)
+        img.last = img.last - pyhelper.timedelta(seconds=11)
+        mgr.terminateIfExceededTimeout(10)
+        self.assertFalse(mgr.hasStartedSequence())
+        self.assertIn((0xC3, 2, 5020), mgr.ImageZone[2].retry_chunks)
+
 
 if __name__ == "__main__":
     unittest.main()

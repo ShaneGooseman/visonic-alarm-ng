@@ -1231,6 +1231,7 @@ class ProtocolBase(AlPanelInterfaceHelper, AlPanelDataStream, MyChecksumCalc):
         self.ImageManager = AlImageManager()
         self.ignoreF4DataMessages = False
         self.image_ignore = set()
+        self._last_jpg_request_time = None
 
     def shutdownOperation(self):
         if not self.suspendAllOperations:
@@ -2954,10 +2955,10 @@ class ProtocolBase(AlPanelInterfaceHelper, AlPanelDataStream, MyChecksumCalc):
                     if dotrigger:
                         self._trigger_restore_status()     # Clear message buffers and send a Restore (if in Powerlink or standard plus) or Status (not in Powerlink) to the Panel
 
-                    #if self.ImageManager.isImageDataInProgress():
-                    #    # Manage the download of the F4 messages for Camera PIRs
-                    #    # As this does not use acknowledges or checksums then prevent the expected response timer from kicking in
-                    #    self.ImageManager.terminateIfExceededTimeout(40)
+                    if self.ImageManager.isImageDataInProgress():
+                        # Terminate stalled F4 image transfers after 10s without 0x05 packets
+                        # so partial chunks are saved for retry and the manager does not stay blocked.
+                        self.ImageManager.terminateIfExceededTimeout(10)
 
                     # log.debug(f"[_sequencer] is {self.watchdog_counter}")
 
@@ -6052,16 +6053,10 @@ class PacketHandling(ProtocolBase):
                             self.SensorList[zone - 1].pushChange(AlSensorCondition.CAMERA)
 
                         if self.PanelMode in [AlPanelMode.POWERLINK, AlPanelMode.STANDARD_PLUS, AlPanelMode.POWERLINK_BRIDGED, AlPanelMode.STANDARD]:
-                            # Tell the panel we received that one OK, we're ready for the next
+                            # Acknowledge receipt of this image; the panel immediately starts the next image on 0d f4 07 00
                             self._add_message_to_send_queue(
                                 self._build_f4_command([0xF4, 0x07, 0x00, 0x01, 0x04, zone & 0xFF, unique_id & 0xFF, image_id & 0xFF, 0x00])
                             )
-
-                            if not lastimage:
-                                # Tell the panel we received that one OK, we're ready for the next
-                                self._add_message_to_send_queue(
-                                    self._build_f4_command([0xF4, 0x10, 0x00, 0x01, 0x04, 0x00, zone & 0xFF, unique_id & 0xFF, 0x00])
-                                )
 
                         if lastimage:
                             # Tell the panel we received that one OK, we're ready for the next
@@ -6263,10 +6258,19 @@ class VisonicProtocol(PacketHandling):
         if not self.pmDownloadMode:
             if self.PanelMode in [AlPanelMode.STANDARD, AlPanelMode.STANDARD_PLUS, AlPanelMode.POWERLINK_BRIDGED, AlPanelMode.POWERLINK]:
                 if device - 1 in self.SensorList and self.SensorList[device-1].getSensorType() == AlSensorType.CAMERA:
-                    self.image_ignore.discard(device)
-                    if self.ImageManager.create(device, count):   # This makes sure that there isn't an ongoing image retrieval for this sensor
-                        self._add_message_to_send_queue(Send.GET_IMAGE, options=[ [1, count], [2, device] ])  #  
-                        return AlCommandStatus.SUCCESS
+                    now = self._getUTCTimeFunction()
+                    cooldown_active = (
+                        self._last_jpg_request_time is not None
+                        and (now - self._last_jpg_request_time).total_seconds() < 10
+                    )
+                    if not self.ImageManager.isImageDataInProgress() and not cooldown_active:
+                        self.image_ignore.discard(device)
+                        if self.ImageManager.create(device, count):   # This makes sure that there isn't an ongoing image retrieval for this sensor
+                            self._last_jpg_request_time = now
+                            self._add_message_to_send_queue(Send.GET_IMAGE, options=[ [1, count], [2, device] ])  #  
+                            return AlCommandStatus.SUCCESS
+                    else:
+                        log.debug(f"[getJPG] Rejecting request for zone {device}: in_progress={self.ImageManager.isImageDataInProgress()} cooldown={cooldown_active}")
                     return AlCommandStatus.FAIL_INVALID_STATE
                 return AlCommandStatus.FAIL_ENTITY_INCORRECT
             return AlCommandStatus.FAIL_INVALID_STATE

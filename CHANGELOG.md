@@ -4,6 +4,22 @@ Todos los cambios relevantes de **Visonic Alarm NG** (`visonic_alarm_ng`), forke
 
 All notable changes to **Visonic Alarm NG** (`visonic_alarm_ng`), forked from [davesmeghead/visonic](https://github.com/davesmeghead/visonic) (`0.12.6.0`). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [SemVer](https://semver.org/).
 
+## [1.2.8] - 2026-12-03
+
+### Español
+
+#### Corregido
+- **Flujo `F4` sin comandos redundantes (`protocol/visonic.py`):** eliminado el envío extra de `0d f4 10 00` tras `0d f4 07 00` al completar una imagen, evitando colisiones con el arranque inmediato de la siguiente foto.
+- **Timeout de bloqueo en `F4` (`protocol/visonic.py`):** reactivado `terminateIfExceededTimeout(10)` para liberar transferencias estancadas tras 10 s sin paquetes `0x05`, conservando los bloques parciales para el siguiente reintento.
+- **Protección contra peticiones concurrentes (`protocol/visonic.py`):** `getJPG` rechaza nuevas peticiones si ya hay una descarga activa en cualquier cámara o si no han transcurrido 10 s desde la petición anterior.
+
+### English
+
+#### Fixed
+- **Clean `F4` image-advance flow (`protocol/visonic.py`):** removed the redundant `0d f4 10 00` queued after `0d f4 07 00` on image completion so it no longer collides with the next photo header.
+- **Stalled `F4` transfer timeout (`protocol/visonic.py`):** re-enabled `terminateIfExceededTimeout(10)` to clear stalled transfers after 10 s without `0x05` packets while preserving partial chunks for retry.
+- **Global `getJPG` concurrency & cooldown guard (`protocol/visonic.py`):** rejects new requests while any camera download is active or within 10 s of the previous request.
+
 ## [1.2.7] - 2026-12-03
 
 ### Español
