@@ -4,6 +4,18 @@ Todos los cambios relevantes de **Visonic Alarm NG** (`visonic_alarm_ng`), forke
 
 All notable changes to **Visonic Alarm NG** (`visonic_alarm_ng`), forked from [davesmeghead/visonic](https://github.com/davesmeghead/visonic) (`0.12.6.0`). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [SemVer](https://semver.org/).
 
+## [1.2.7] - 2026-12-03
+
+### Español
+
+#### Corregido
+- **Checksum CRC-16-CCITT en comandos `F4` (`protocol/visonic.py`):** sustituidos los bytes fijos (`fnoseA`/`fnoseB`) de los comandos `0d f4 07 00` y `0d f4 10 00` por el cálculo real de CRC-16-CCITT (`0x1021`, `init=0`, little-endian) mediante `_build_f4_command`.
+
+### English
+
+#### Fixed
+- **CRC-16-CCITT checksum in `F4` commands (`protocol/visonic.py`):** replaced the hardcoded `fnoseA`/`fnoseB` bytes in `0d f4 07 00` and `0d f4 10 00` commands with computed little-endian CRC-16-CCITT (`0x1021`, `init=0`) via `_build_f4_command`.
+
 ## [1.2.6] - 2026-12-03
 
 ### Español

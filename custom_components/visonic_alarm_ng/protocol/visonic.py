@@ -5890,6 +5890,16 @@ class PacketHandling(ProtocolBase):
         if status != prev_status or abs(pct - prev_pct) >= 5 or pct in (0, 100):
             sensor.pushChange(AlSensorCondition.CAMERA)
 
+    @staticmethod
+    def _build_f4_command(payload: list[int]) -> bytearray:
+        """Build a 0x0D F4 ... 0x0A command with little-endian CRC-16-CCITT (poly 0x1021, init 0)."""
+        crc = 0
+        for b in payload:
+            crc ^= (b & 0xFF) << 8
+            for _ in range(8):
+                crc = ((crc << 1) ^ 0x1021) & 0xFFFF if (crc & 0x8000) else ((crc << 1) & 0xFFFF)
+        return bytearray([0x0D, *payload, crc & 0xFF, (crc >> 8) & 0xFF, 0x0A])
+
     def _handle_msgtypeF4(self, data) -> bool:  # Static JPG Image
         """ MsgType=F4 - Static JPG Image """
         if len(data) < 4:
@@ -5956,8 +5966,6 @@ class PacketHandling(ProtocolBase):
                     #self._add_message_to_send_queue(convertByteArray('0d ab 0e 00 17 1e 00 00 03 01 05 00 43 c5 0a')) # 43 should be bytearray([Packet.POWERLINK_TERMINAL])
 
                     # 0d f4 10 00 01 04 00 55 1e 01 f7 fc 0a
-                    fnoseA = 0x6C
-                    fnoseB = 0x9C
 
                     # I currently assume that f4 07 messages need to be sent to the panel to inform it that we have received the image OK.  
                     #      I'm not sure how to tell the panel that we have not received it OK
@@ -5976,14 +5984,11 @@ class PacketHandling(ProtocolBase):
                     #0:08:13.484331  <pyvisonic.py   : 4326>    DEBUG   [handle_msgtypeC0] Received Powerlink Redirect message (len = 13)    data = 0d f4 10 00 01 04 00 55 33 05 c9 cc 0a 
                     #0:08:19.499364  <pyvisonic.py   : 4326>    DEBUG   [handle_msgtypeC0] Received Powerlink Redirect message (len = 13)    data = 0d f4 10 00 01 04 00 55 33 00 6c 9c 0a  ## This seems to stop the panel sending F4 data
 
-                    # Tell the panel we received that one OK, we're ready for the next 
-                    #     --> *************************** THIS DOES NOT WORK ***************************
-                    #         I assume because of fnoseA and fnoseB but I don't know what to set them to
-                    if image_id == 0:   #   
-                        id = data[14] - 1
-                        self._add_message_to_send_queue(convertByteArray(f'0d f4 10 00 01 04 00 {zone:>02} {hexify(unique_id):>02} {hexify(id):>02} {hexify(fnoseA):>02} {hexify(fnoseB):>02} 0a'))
-                    elif image_id >= 1:   #   image_id of 2 is the recorded sequence, I need to try this at 1
-                        self._add_message_to_send_queue(convertByteArray(f'0d f4 10 00 01 04 00 {zone:>02} {hexify(unique_id):>02} {hexify(image_id - 1):>02} {hexify(fnoseA):>02} {hexify(fnoseB):>02} 0a'))
+                    # Tell the panel we received that one OK, we're ready for the next
+                    next_img_id = (data[14] - 1) if image_id == 0 else (image_id - 1)
+                    self._add_message_to_send_queue(
+                        self._build_f4_command([0xF4, 0x10, 0x00, 0x01, 0x04, 0x00, zone & 0xFF, unique_id & 0xFF, next_img_id & 0xFF])
+                    )
 
             else:
                 log.debug(f"[handle_msgtypeF4]        Panel sending image for Zone {zone} but it does not exist or is not a CAMERA")
@@ -6047,18 +6052,16 @@ class PacketHandling(ProtocolBase):
                             self.SensorList[zone - 1].pushChange(AlSensorCondition.CAMERA)
 
                         if self.PanelMode in [AlPanelMode.POWERLINK, AlPanelMode.STANDARD_PLUS, AlPanelMode.POWERLINK_BRIDGED, AlPanelMode.STANDARD]:
-                            # Assume that we are managing the interaction/protocol with the panel
-                            fnoseA = 0x15
-                            fnoseB = 0x21
                             # Tell the panel we received that one OK, we're ready for the next
-                            #                                         0d f4 07 00 01 04 55 1e 01 00 15 21 0a  
-                            self._add_message_to_send_queue(convertByteArray(f'0d f4 07 00 01 04 {zone:02x} {hexify(unique_id):>02} {hexify(image_id):>02} 00 {hexify(fnoseA):>02} {hexify(fnoseB):>02} 0a'))
+                            self._add_message_to_send_queue(
+                                self._build_f4_command([0xF4, 0x07, 0x00, 0x01, 0x04, zone & 0xFF, unique_id & 0xFF, image_id & 0xFF, 0x00])
+                            )
 
                             if not lastimage:
-                                fnoseA = 0xF7
-                                fnoseB = 0xFC
                                 # Tell the panel we received that one OK, we're ready for the next
-                                self._add_message_to_send_queue(convertByteArray(f'0d f4 10 00 01 04 00 {zone:02x} {hexify(unique_id):>02} 00 {hexify(fnoseA):>02} {hexify(fnoseB):>02} 0a'))
+                                self._add_message_to_send_queue(
+                                    self._build_f4_command([0xF4, 0x10, 0x00, 0x01, 0x04, 0x00, zone & 0xFF, unique_id & 0xFF, 0x00])
+                                )
 
                         if lastimage:
                             # Tell the panel we received that one OK, we're ready for the next

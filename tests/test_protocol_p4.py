@@ -147,6 +147,21 @@ class TestProtocolP4(unittest.TestCase):
         _, _, _, _, buf, _ = mgr.getLastImageRecord()
         self.assertEqual(bytes(buf), c0 + c1 + c2 + c3 + c4)
 
+    def test_build_f4_command_crc16(self) -> None:
+        """_build_f4_command computes little-endian CRC-16-CCITT matching PowerLink captures."""
+        self.assertEqual(
+            pyvisonic.PacketHandling._build_f4_command([0xF4, 0x10, 0x00, 0x01, 0x04, 0x00, 0x55, 0x1E, 0x01]),
+            bytearray.fromhex("0d f4 10 00 01 04 00 55 1e 01 f7 fc 0a"),
+        )
+        self.assertEqual(
+            pyvisonic.PacketHandling._build_f4_command([0xF4, 0x10, 0x00, 0x01, 0x04, 0x00, 0x55, 0x33, 0x00]),
+            bytearray.fromhex("0d f4 10 00 01 04 00 55 33 00 6c 9c 0a"),
+        )
+        self.assertEqual(
+            pyvisonic.PacketHandling._build_f4_command([0xF4, 0x07, 0x00, 0x01, 0x04, 0x55, 0x1E, 0x01, 0x00]),
+            bytearray.fromhex("0d f4 07 00 01 04 55 1e 01 00 15 21 0a"),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
