@@ -4,6 +4,26 @@ Todos los cambios relevantes de **Visonic Alarm NG** (`visonic_alarm_ng`), forke
 
 All notable changes to **Visonic Alarm NG** (`visonic_alarm_ng`), forked from [davesmeghead/visonic](https://github.com/davesmeghead/visonic) (`0.12.6.0`). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [SemVer](https://semver.org/).
 
+## [1.2.3] - 2026-12-03
+
+### Español
+
+#### Añadido
+- **Sensor de progreso de descarga de imágenes (`sensor.py`):** cuando `direct_connection` está activo, cada cámara PIR añade un sensor **`Image Download Progress`** (`%`) con atributos de estado (`status`, `image_id`, `total_images`, `bytes_received`, `bytes_total`) para mostrarlo como barra o medidor en Home Assistant.
+
+#### Corregido
+- **Reintentos de cabecera `F4` (`protocol/visonic.py`):** si el panel reenvía la cabecera `0x03` de la misma zona durante una descarga incompleta, se reinicia la transferencia en lugar de bloquear la zona en `image_ignore`.
+- **`AlImageManager.setCurrent` (`protocol/helper.py`):** crea automáticamente la entrada de zona si no existía aún para no descartar tramas `F4` tras un reinicio.
+
+### English
+
+#### Added
+- **Image download progress sensor (`sensor.py`):** when `direct_connection` is enabled, each Camera PIR adds an **`Image Download Progress`** (`%`) sensor with progress attributes (`status`, `image_id`, `total_images`, `bytes_received`, `bytes_total`) for Home Assistant gauge/bar cards.
+
+#### Fixed
+- **`F4` header retries (`protocol/visonic.py`):** if the panel retries a `0x03` header for the same zone while a transfer is incomplete, the transfer restarts instead of banning the zone into `image_ignore`.
+- **`AlImageManager.setCurrent` (`protocol/helper.py`):** auto-creates the zone entry when missing so `F4` frames after a restart are not silently dropped.
+
 ## [1.2.2] - 2026-12-03
 
 ### Español

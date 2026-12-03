@@ -12,7 +12,7 @@
   "loggers": ["visonic_alarm_ng"],
   "requirements": ["aioesphomeapi", "serialx"],
   "single_config_entry": false,
-  "version": "1.2.2",
+  "version": "1.2.3",
   "zeroconf": [
     {
        "type": "_visonic._tcp.local.",

@@ -316,6 +316,9 @@ class AlSensorDeviceHelper(AlSensorDevice):
         self.hasJPG = False
         self.jpg_data = None
         self.jpg_time = None
+        self.image_progress: int = 0
+        self.image_status: str = "idle"
+        self.image_progress_info: dict[str, object] = {}
         self.problem = "none"
         self.missing = False
         self.one_way = False

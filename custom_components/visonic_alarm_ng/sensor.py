@@ -12,7 +12,7 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorStateClass,
 )
-from homeassistant.const import LIGHT_LUX, UnitOfTemperature
+from homeassistant.const import LIGHT_LUX, PERCENTAGE, UnitOfTemperature
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.components.alarm_control_panel import AlarmControlPanelState
 
@@ -240,6 +240,10 @@ class VisonicZoneSensor(SensorEntity):
             self._attr_device_class = SensorDeviceClass.TEMPERATURE
             self._attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
             self._attr_name = "Temperature"
+        elif kind == "image_progress":
+            self._attr_native_unit_of_measurement = PERCENTAGE
+            self._attr_name = "Image Download Progress"
+            self._attr_icon = "mdi:progress-download"
         else:
             self._attr_device_class = SensorDeviceClass.ILLUMINANCE
             self._attr_native_unit_of_measurement = LIGHT_LUX
@@ -290,10 +294,19 @@ class VisonicZoneSensor(SensorEntity):
         )
 
     @property
+    def extra_state_attributes(self) -> dict[str, object] | None:
+        """Return progress details for image download sensor."""
+        if self._kind == "image_progress" and self._visonic_device is not None:
+            return getattr(self._visonic_device, "image_progress_info", None)
+        return None
+
+    @property
     def native_value(self) -> float | int | None:
         """Return the native measurement value."""
         if self._visonic_device is None:
             return None
         if self._kind == "temperature":
             return self._visonic_device.getTemperature()
+        if self._kind == "image_progress":
+            return getattr(self._visonic_device, "image_progress", 0)
         return self._visonic_device.getLux()

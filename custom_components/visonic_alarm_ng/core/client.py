@@ -135,7 +135,7 @@ from ..protocol.const import (
 )
 from ..protocol.visonic import VisonicProtocol
 
-CLIENT_VERSION = "1.2.2"
+CLIENT_VERSION = "1.2.3"
 
 MAX_CLIENT_LOG_ENTRIES = 1000
 
@@ -922,6 +922,9 @@ class VisonicClient:
                 ):
                     self.image_button_list.append(dev_id)
                     await self._setupVisonicEntity(BUTTON_DOMAIN, sensor)
+                    if (dev_id, "image_progress") not in self.zone_measurement_sensors:
+                        self.zone_measurement_sensors.add((dev_id, "image_progress"))
+                        await self._setupVisonicEntity(SENSOR_DOMAIN, (sensor, "image_progress"))
 
     async def create_zone_measurement_entities(self, sensor: AlSensorDevice):
         """Create native temperature/illuminance sensor entities when a zone reports them."""

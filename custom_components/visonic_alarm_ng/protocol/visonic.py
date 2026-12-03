@@ -5850,6 +5850,40 @@ class PacketHandling(ProtocolBase):
             idx += seg_len
         return None
 
+    def _update_image_progress(
+        self,
+        zone: int,
+        image_id: int,
+        total_images: int,
+        bytes_received: int,
+        bytes_total: int,
+        status: str,
+    ) -> None:
+        """Update image download progress percentage and notify listeners."""
+        if zone - 1 not in self.SensorList:
+            return
+        sensor = self.SensorList[zone - 1]
+        if status == "complete":
+            pct = 100
+        elif total_images and total_images != 255 and image_id >= 1:
+            img_frac = (bytes_received / bytes_total) if bytes_total > 0 else 0.0
+            pct = min(99, max(0, int((((image_id - 1) + img_frac) / total_images) * 100)))
+        else:
+            pct = min(99, max(0, int((bytes_received / bytes_total) * 100))) if bytes_total > 0 else 0
+        prev_pct = sensor.image_progress
+        prev_status = sensor.image_status
+        sensor.image_progress = pct
+        sensor.image_status = status
+        sensor.image_progress_info = {
+            "status": status,
+            "image_id": image_id,
+            "total_images": total_images,
+            "bytes_received": bytes_received,
+            "bytes_total": bytes_total,
+        }
+        if status != prev_status or abs(pct - prev_pct) >= 5 or pct in (0, 100):
+            sensor.pushChange(AlSensorCondition.CAMERA)
+
     def _handle_msgtypeF4(self, data) -> bool:  # Static JPG Image
         """ MsgType=F4 - Static JPG Image """
         if len(data) < 4:
@@ -5882,31 +5916,31 @@ class PacketHandling(ProtocolBase):
                 log.debug(f"[handle_msgtypeF4]        Ignoring Image Header, so not processing F4 data.      zone = {zone}    size = {size}    unique_id = {hex(unique_id)}    image_id = {image_id}     lastimage = {lastimage}    totalimages = {totalimages}")
                 if lastimage:
                     self.image_ignore.remove(zone)
-            elif self.ImageManager.isImageDataInProgress():
-                # We have received an unexpected F4 message header when the previous image transfer is still in progress
-                log.debug(f"[handle_msgtypeF4]        Previous Image transfer incomplete, so not processing F4 data and terminating image creation for zone {zone}")
-                self.image_ignore.add(zone)        # Prevent the user being able to ask for this zone again until we've cleared all the current data
-                self.ignoreF4DataMessages = True   # Ignore 0x05 data packets
-                self.ImageManager.terminateImage()
-
             elif self.PanelMode in [AlPanelMode.UNKNOWN, AlPanelMode.STARTING, AlPanelMode.DOWNLOAD, AlPanelMode.STOPPED]: # AlPanelMode.PROBLEM, 
-                # 
                 log.debug(f"[handle_msgtypeF4]        PanelMode is {self.PanelMode} so not processing F4 data")
                 self.image_ignore.add(zone)        # Prevent the user being able to ask for this zone again until we've cleared all the current data
                 self.ignoreF4DataMessages = True   # Ignore 0x05 data packets
                 self.ImageManager.terminateImage()
-
             elif zone - 1 in self.SensorList and self.SensorList[zone-1].getSensorType() == AlSensorType.CAMERA:
+                if self.ImageManager.isImageDataInProgress():
+                    if self.ImageManager.current_zone == zone:
+                        log.debug(f"[handle_msgtypeF4]        Restarting incomplete image transfer for zone {zone}")
+                        self.ImageManager.terminateImage()
+                    else:
+                        log.debug(f"[handle_msgtypeF4]        Previous Image transfer incomplete, so not processing F4 data and terminating image creation for zone {zone}")
+                        self.image_ignore.add(zone)
+                        self.ignoreF4DataMessages = True
+                        self.ImageManager.terminateImage()
+                        return True
                 log.debug(f"[handle_msgtypeF4]        Processing")
                 # Here when PanelMode is MINIMAL_ONLY, STANDARD, STANDARD_PLUS, POWERLINK
 
-                if self.PanelMode == AlPanelMode.MINIMAL_ONLY:
-                    # Support externally requested images, from a real PowerLink Hardware device for example
-                    if not self.ImageManager.isValidZone(zone):
-                        self.ImageManager.create(zone, 11)   # This makes sure that there isn't an ongoing image retrieval for this sensor
+                if not self.ImageManager.isValidZone(zone):
+                    self.ImageManager.create(zone, 11)   # Ensure zone exists for unsolicited or restarted image transfers
 
                 # Initialise the receipt of an image in the ImageManager
                 self.ImageManager.setCurrent(zone = zone, unique_id = unique_id, image_id = image_id, size = size, sequence = sequence, lastimage = lastimage, totalimages = totalimages)
+                self._update_image_progress(zone, image_id, totalimages, 0, size, "downloading")
 
                 if self.PanelMode in [AlPanelMode.POWERLINK, AlPanelMode.POWERLINK_BRIDGED, AlPanelMode.STANDARD_PLUS, AlPanelMode.STANDARD]:
                     # Assume that we are managing the interaction/protocol with the panel
@@ -5957,6 +5991,11 @@ class PacketHandling(ProtocolBase):
                 datastart = 4
                 inSequence = self.ImageManager.addData(data[datastart:datastart+datalen], sequence)
                 if inSequence:
+                    cur_img = self.ImageManager._current_image()
+                    if cur_img is not None and not self.ImageManager.isImageComplete():
+                        iz = self.ImageManager.ImageZone.get(cur_img.zone)
+                        tot = iz.totalimages if iz is not None else 1
+                        self._update_image_progress(cur_img.zone, cur_img.image_id, tot, cur_img.current, cur_img.size, "downloading")
                     if self.ImageManager.isImageComplete():
                         zone, unique_id, image_id, total_images, buffer, lastimage = self.ImageManager.getLastImageRecord()
                         log.debug(f"[handle_msgtypeF4]        Image Complete       Current Data     zone={zone}    unique_id={hex(unique_id)}    image_id={image_id}    total_images={total_images}    lastimage={lastimage}")
@@ -6017,7 +6056,10 @@ class PacketHandling(ProtocolBase):
                         if lastimage:
                             # Tell the panel we received that one OK, we're ready for the next
                             log.debug(f"[handle_msgtypeF4]         Finished everything so stopping as we've just received the last image")
+                            self._update_image_progress(zone, image_id, total_images, len(buffer), len(buffer), "complete")
                             self.ImageManager.terminateImage()
+                        else:
+                            self._update_image_progress(zone, image_id, total_images, len(buffer), len(buffer), "downloading")
 
                 else:
                     log.debug(f"[handle_msgtypeF4]         Message out of sequence, dumping all data")
