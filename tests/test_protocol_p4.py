@@ -193,7 +193,7 @@ class TestProtocolP4(unittest.TestCase):
                 burst_dir = camera_media.save_camera_burst_frame(
                     media_root=tmpdir,
                     zone=3,
-                    location="upstairs",
+                    location=("upstairs", "Rellano"),
                     image_id=idx,
                     jpg_data=b"\xff\xd8" + bytes([idx]) * 10 + b"\xff\xd9",
                     burst_stamp="20261203_214758",

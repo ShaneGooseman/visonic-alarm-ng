@@ -4,6 +4,18 @@ Todos los cambios relevantes de **Visonic Alarm NG** (`visonic_alarm_ng`), forke
 
 All notable changes to **Visonic Alarm NG** (`visonic_alarm_ng`), forked from [davesmeghead/visonic](https://github.com/davesmeghead/visonic) (`0.12.6.0`). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [SemVer](https://semver.org/).
 
+## [1.2.10] - 2026-12-03
+
+### Español
+
+#### Corregido
+- **Guardado multimedia con tupla de ubicación (`core/client.py`, `core/camera_media.py`):** corregido el error `'tuple' object has no attribute 'strip'` al extraer `getZoneLocation()[0]` y añadida deduplicación (`_saved_camera_frames`) para no reescribir el mismo fotograma en actualizaciones de progreso.
+
+### English
+
+#### Fixed
+- **Burst media saving with location tuple (`core/client.py`, `core/camera_media.py`):** fixed `'tuple' object has no attribute 'strip'` by extracting `getZoneLocation()[0]` and added `_saved_camera_frames` deduplication so progress updates do not rewrite identical frames.
+
 ## [1.2.9] - 2026-12-03
 
 ### Español

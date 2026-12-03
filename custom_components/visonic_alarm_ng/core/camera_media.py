@@ -11,16 +11,18 @@ from pathlib import Path
 _LOGGER = logging.getLogger(__name__)
 
 
-def _sanitize_segment(value: str | None) -> str:
+def _sanitize_segment(value: str | tuple[str, ...] | None) -> str:
     """Return a filesystem-safe path segment."""
-    cleaned = re.sub(r"[^a-zA-Z0-9_-]+", "_", (value or "").strip()).strip("_")
+    if isinstance(value, tuple):
+        value = value[0] if value else ""
+    cleaned = re.sub(r"[^a-zA-Z0-9_-]+", "_", (str(value) if value else "").strip()).strip("_")
     return cleaned or "camera"
 
 
 def save_camera_burst_frame(
     media_root: str,
     zone: int,
-    location: str | None,
+    location: str | tuple[str, ...] | None,
     image_id: int,
     jpg_data: bytes,
     burst_stamp: str,

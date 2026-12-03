@@ -277,6 +277,7 @@ class VisonicClient:
             self.image_button_list: list[int] = list()
             self.zone_measurement_sensors: set[tuple[int, str]] = set()
             self._camera_burst_stamps: dict[tuple[int, int], str] = {}
+            self._saved_camera_frames: dict[tuple[int, int, int], int] = {}
             self._created_sensor_ids: set[int] = set()
             self._created_switch_ids: set[int] = set()
             self._sensor_entities: dict[int, list[Any]] = {}
@@ -1121,6 +1122,11 @@ class VisonicClient:
         image_id = int(getattr(sensor, "jpg_image_id", 0))
         if image_id <= 0:
             return
+        frame_key = (dev_id, unique_id, image_id)
+        data_len = len(jpg_data)
+        if self._saved_camera_frames.get(frame_key) == data_len:
+            return
+        self._saved_camera_frames[frame_key] = data_len
         jpg_time = getattr(sensor, "jpg_time", None)
         key = (dev_id, unique_id)
         if key not in self._camera_burst_stamps:
@@ -1129,12 +1135,14 @@ class VisonicClient:
         burst_stamp = self._camera_burst_stamps[key]
         media_dirs = getattr(self.hass.config, "media_dirs", None) or {}
         media_root = media_dirs.get("local") or self.hass.config.path("media")
+        loc = sensor.getZoneLocation()
+        location = loc[0] if isinstance(loc, tuple) and loc else loc
         try:
             await self.hass.async_add_executor_job(
                 save_camera_burst_frame,
                 media_root,
                 dev_id,
-                sensor.getZoneLocation(),
+                location,
                 image_id,
                 bytes(jpg_data),
                 burst_stamp,
