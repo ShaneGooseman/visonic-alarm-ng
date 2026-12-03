@@ -4,6 +4,24 @@ Todos los cambios relevantes de **Visonic Alarm NG** (`visonic_alarm_ng`), forke
 
 All notable changes to **Visonic Alarm NG** (`visonic_alarm_ng`), forked from [davesmeghead/visonic](https://github.com/davesmeghead/visonic) (`0.12.6.0`). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [SemVer](https://semver.org/).
 
+## [1.2.4] - 2026-12-03
+
+### Español
+
+#### Añadido
+- **Diagnóstico de paquetes cortos `F4` (`protocol/helper.py`):** al recibir un paquete `< 192` bytes antes de alcanzar el tamaño declarado en la cabecera `0x03`, se registran en debug la cabecera/cola en hexadecimal y si están presentes los marcadores JPEG `FF D8` / `FF D9`.
+
+#### Corregido
+- **Finalización automática de JPEG completo (`protocol/helper.py`):** si un paquete corto `< 192` bytes cierra un JPEG válido (`FF D8 ... FF D9`) antes del tamaño declarado, la imagen se da por completada inmediatamente para no bloquear la descarga en bucle.
+
+### English
+
+#### Added
+- **`F4` short-packet diagnostics (`protocol/helper.py`):** when a `< 192`-byte packet arrives before the header-declared size, debug logs record head/tail hex bytes and `FF D8` / `FF D9` JPEG markers.
+
+#### Fixed
+- **Early completion for valid JPEGs (`protocol/helper.py`):** if a `< 192`-byte packet completes a valid JPEG (`FF D8 ... FF D9`) before the declared size, the image is marked complete immediately instead of stalling in a retry loop.
+
 ## [1.2.3] - 2026-12-03
 
 ### Español
@@ -17,7 +35,7 @@ All notable changes to **Visonic Alarm NG** (`visonic_alarm_ng`), forked from [d
 
 ### English
 
-#### Added
+##### Added
 - **Image download progress sensor (`sensor.py`):** when `direct_connection` is enabled, each Camera PIR adds an **`Image Download Progress`** (`%`) sensor with progress attributes (`status`, `image_id`, `total_images`, `bytes_received`, `bytes_total`) for Home Assistant gauge/bar cards.
 
 #### Fixed
@@ -47,7 +65,7 @@ All notable changes to **Visonic Alarm NG** (`visonic_alarm_ng`), forked from [d
 
 ### English
 
-#### Added
+##### Added
 - **Direct panel connection (no proxy):** new `direct_connection` option in config/options (`parameters10`, disabled by default). When enabled, creates an on-demand **`Download Image`** button (`button.py`) on each Camera PIR sensor without affecting `visonic_proxy` setups.
 
 ## [1.2.0] - 2026-12-03

@@ -731,6 +731,23 @@ class ImageRecord:
                 #   So "ff d8 ff db" at the start and "ff d9" at the end
                 #      "ff c0" is in the middle for the start of the image data itself
                 self.ongoing = False
+            elif datalen < 192 and self.current > 4:
+                head_hex = self.buffer[:min(16, self.current)].hex(" ")
+                tail_hex = self.buffer[max(0, self.current - 16):self.current].hex(" ")
+                has_soi = self.buffer[:2] == b"\xff\xd8"
+                has_eoi = self.buffer[self.current - 2:self.current] == b"\xff\xd9"
+                log.debug(
+                    f"[handle_msgtypeF4]       Short packet ({datalen}B) before declared size "
+                    f"({self.current}/{self.size}): soi={has_soi} eoi={has_eoi} head=[{head_hex}] tail=[{tail_hex}]"
+                )
+                if has_soi and has_eoi:
+                    log.debug(
+                        f"[handle_msgtypeF4]       Complete JPEG detected at {self.current}B "
+                        f"(declared {self.size}B); completing image"
+                    )
+                    self.buffer = self.buffer[:self.current]
+                    self.size = self.current
+                    self.ongoing = False
             log.debug(f"[handle_msgtypeF4]         current position {self.current}    next sequence = {self.next_sequence}       ongoing = {self.ongoing}")
             return True
         log.debug("[handle_msgtypeF4]       ERROR: Attempt to add image data and the record has not been created")

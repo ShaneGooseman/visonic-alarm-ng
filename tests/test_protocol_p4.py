@@ -13,6 +13,7 @@ if str(VISONIC_DIR) not in sys.path:
     sys.path.append(str(VISONIC_DIR))
 
 from protocol import eprom as pyeprom  # noqa: E402
+from protocol import helper as pyhelper  # noqa: E402
 from protocol import visonic as pyvisonic  # noqa: E402
 
 
@@ -56,6 +57,33 @@ class TestProtocolP4(unittest.TestCase):
                 data["config"]["step"],
                 f"Missing config.step.reconfigure in {file_path.name}",
             )
+
+    def test_image_record_completes_on_short_packet_with_complete_jpeg(self) -> None:
+        """Complete JPEG terminated by FFD9 on a short packet (<192B) finishes before declared size."""
+        mgr = pyhelper.AlImageManager()
+        mgr.create(2, 10)
+        self.assertTrue(mgr.setCurrent(zone=2, unique_id=0xBD, image_id=7, size=500, sequence=0x00, lastimage=False, totalimages=10))
+        chunk1 = bytearray(b"\xff\xd8" + b"\x11" * 190)
+        chunk2 = bytearray(b"\x22" * 100 + b"\xff\xd9")
+        self.assertTrue(mgr.addData(chunk1, 0x10))
+        self.assertFalse(mgr.isImageComplete())
+        self.assertTrue(mgr.addData(chunk2, 0x20))
+        self.assertTrue(mgr.isImageComplete())
+        _, _, _, _, buf, _ = mgr.getLastImageRecord()
+        self.assertEqual(len(buf), 294)
+        self.assertTrue(buf.startswith(b"\xff\xd8"))
+        self.assertTrue(buf.endswith(b"\xff\xd9"))
+
+    def test_image_record_stays_ongoing_on_short_packet_without_eoi(self) -> None:
+        """Short packet without FFD9 end-of-image marker must not falsely complete the transfer."""
+        mgr = pyhelper.AlImageManager()
+        mgr.create(2, 10)
+        self.assertTrue(mgr.setCurrent(zone=2, unique_id=0xBD, image_id=7, size=500, sequence=0x00, lastimage=False, totalimages=10))
+        chunk1 = bytearray(b"\xff\xd8" + b"\x11" * 190)
+        chunk2 = bytearray(b"\x22" * 102)
+        self.assertTrue(mgr.addData(chunk1, 0x10))
+        self.assertTrue(mgr.addData(chunk2, 0x20))
+        self.assertFalse(mgr.isImageComplete())
 
 
 if __name__ == "__main__":
