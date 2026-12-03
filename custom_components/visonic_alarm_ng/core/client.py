@@ -1722,7 +1722,7 @@ class VisonicClient:
                     self._generateBusEventReason(PanelCondition.CHECK_EVENT_LOG_COMMAND, retval, "EventLog", "Event Log Request")
             # The check_the_basics and decode_code_from_call_data functions send a failure notification so no need to here
 
-    def getJPG(self, ident: int, count: int) -> AlCommandStatus:
+    def getJPG(self, ident: int, count: int) -> int:
         """Send a request to get the jpg images from a camera."""
         if not self.DisableAllCommands:
             # ident in range 1 to 64
