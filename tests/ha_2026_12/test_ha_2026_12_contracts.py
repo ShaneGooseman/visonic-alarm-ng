@@ -51,7 +51,7 @@ async def test_alarm_entity_device_info_is_dataclass_instance() -> None:
     await entity.async_update()
 
     assert isinstance(entity.device_info, DeviceInfo)
-    assert entity.device_info.identifiers == {("visonic", "Visonic Alarm")}
+    assert entity.device_info.identifiers == {("visonic_alarm_ng", "Visonic Alarm")}
     assert entity.device_info.manufacturer == "Visonic"
     assert entity.device_info.name == "Visonic Alarm"
     assert entity.device_info.model == "PowerMaster 30"
