@@ -6211,10 +6211,10 @@ class VisonicProtocol(PacketHandling):
         if not self.pmDownloadMode:
             if self.PanelMode in [AlPanelMode.STANDARD, AlPanelMode.STANDARD_PLUS, AlPanelMode.POWERLINK_BRIDGED, AlPanelMode.POWERLINK]:
                 if device - 1 in self.SensorList and self.SensorList[device-1].getSensorType() == AlSensorType.CAMERA:
-                    if device not in self.image_ignore:
-                        if self.ImageManager.create(device, count):   # This makes sure that there isn't an ongoing image retrieval for this sensor
-                            self._add_message_to_send_queue(Send.GET_IMAGE, options=[ [1, count], [2, device] ])  #  
-                            return AlCommandStatus.SUCCESS
+                    self.image_ignore.discard(device)
+                    if self.ImageManager.create(device, count):   # This makes sure that there isn't an ongoing image retrieval for this sensor
+                        self._add_message_to_send_queue(Send.GET_IMAGE, options=[ [1, count], [2, device] ])  #  
+                        return AlCommandStatus.SUCCESS
                     return AlCommandStatus.FAIL_INVALID_STATE
                 return AlCommandStatus.FAIL_ENTITY_INCORRECT
             return AlCommandStatus.FAIL_INVALID_STATE

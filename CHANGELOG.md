@@ -4,6 +4,20 @@ Todos los cambios relevantes de **Visonic Alarm NG** (`visonic_alarm_ng`), forke
 
 All notable changes to **Visonic Alarm NG** (`visonic_alarm_ng`), forked from [davesmeghead/visonic](https://github.com/davesmeghead/visonic) (`0.12.6.0`). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [SemVer](https://semver.org/).
 
+## [1.2.2] - 2026-12-03
+
+### Español
+
+#### Corregido
+- **Botón `Download Image` (`button.py`):** solo queda disponible (`available`) cuando la integración ha completado el arranque (`SystemStarted` y modo de panel válido), evitando pulsaciones prematuras durante `DOWNLOAD`.
+- **Descarga de imágenes (`protocol/visonic.py`):** `getJPG` elimina la zona solicitada de `image_ignore` para no descartar las tramas `F4` tras una petición manual.
+
+### English
+
+#### Fixed
+- **`Download Image` button (`button.py`):** remains unavailable until the integration has finished starting up (`SystemStarted` and valid panel mode), preventing premature presses during `DOWNLOAD`.
+- **Image download (`protocol/visonic.py`):** `getJPG` removes the requested zone from `image_ignore` so manual requests do not discard incoming `F4` image frames.
+
 ## [1.2.1] - 2026-12-03
 
 ### Español

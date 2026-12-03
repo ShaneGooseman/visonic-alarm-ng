@@ -135,7 +135,7 @@ from ..protocol.const import (
 )
 from ..protocol.visonic import VisonicProtocol
 
-CLIENT_VERSION = "1.2.1"
+CLIENT_VERSION = "1.2.2"
 
 MAX_CLIENT_LOG_ENTRIES = 1000
 

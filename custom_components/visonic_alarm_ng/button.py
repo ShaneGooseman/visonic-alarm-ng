@@ -16,7 +16,7 @@ from homeassistant.util import slugify
 from . import VisonicConfigEntry
 from .const import DOMAIN, MANUFACTURER, VISONIC_TRANSLATION_KEY
 from .core.client import VisonicClient
-from .protocol.const import AlCommandStatus, AlSensorDevice
+from .protocol.const import AlCommandStatus, AlPanelMode, AlSensorDevice
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -55,6 +55,7 @@ class VisonicImageButton(ButtonEntity):
         self._client: VisonicClient | None = client
         self._visonic_device: AlSensorDevice | None = visonic_device
         self._unsub_device: Callable[[], None] | None = self._visonic_device.onChange(self._on_change)
+        self._unsub_client: Callable[[], None] | None = client.onChange(callback=self._on_client_change)
         self._unsub_registry: Callable[[], None] | None = client.register_sensor_entity(
             visonic_device.getDeviceID(), self
         )
@@ -78,6 +79,9 @@ class VisonicImageButton(ButtonEntity):
         if self._unsub_device is not None:
             self._unsub_device()
             self._unsub_device = None
+        if self._unsub_client is not None:
+            self._unsub_client()
+            self._unsub_client = None
         if self._unsub_registry is not None:
             self._unsub_registry()
             self._unsub_registry = None
@@ -85,6 +89,12 @@ class VisonicImageButton(ButtonEntity):
         self._client = None
         self._is_available = False
         await super().async_will_remove_from_hass()
+
+    @callback
+    def _on_client_change(self) -> None:
+        """Refresh availability when panel startup or mode changes."""
+        if self.hass is not None and self.entity_id is not None:
+            self.async_write_ha_state()
 
     @callback
     def _on_change(self, sensor: AlSensorDevice, _condition: object) -> None:
@@ -112,9 +122,18 @@ class VisonicImageButton(ButtonEntity):
 
     @property
     def available(self) -> bool:
-        """Return True if entity is available."""
+        """Return True only when the integration has finished starting and the zone is enrolled."""
         return (
             self._is_available
+            and self._client is not None
+            and self._client.SystemStarted
+            and self._client.getPanelMode()
+            in (
+                AlPanelMode.POWERLINK,
+                AlPanelMode.POWERLINK_BRIDGED,
+                AlPanelMode.STANDARD,
+                AlPanelMode.STANDARD_PLUS,
+            )
             and self._visonic_device is not None
             and self._visonic_device.isEnrolled()
         )
