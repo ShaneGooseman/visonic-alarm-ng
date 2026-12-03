@@ -4,6 +4,26 @@ Todos los cambios relevantes de **Visonic Alarm NG** (`visonic_alarm_ng`), forke
 
 All notable changes to **Visonic Alarm NG** (`visonic_alarm_ng`), forked from [davesmeghead/visonic](https://github.com/davesmeghead/visonic) (`0.12.6.0`). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [SemVer](https://semver.org/).
 
+## [1.2.12] - 2026-12-04
+
+### Español
+
+#### Añadido
+- **Cambio automático a `38400` bps para USR-TCP232 (`core/transport.py`, `core/client.py`):** cuando `direct_connection` está activo sobre Ethernet sin entidad `select` de ESPHome, tras enviar `PM_SETBAUD(38400)` al panel se envía la trama `55 AA 55 00 96 00 03 99` (*Similar RFC2217 / Sync Baudrate*) para subir el adaptador a `38400` bps.
+
+#### Corregido
+- **Timeout de inactividad `F4` de 45 s (`protocol/visonic.py`):** si dejan de llegar paquetes `0x03`/`0x05` durante 45 s, cierra automáticamente cualquier estado `"downloading"` residual (`complete` al `100 %` si `image_id >= total_images`, o `timeout`), evitando que el progreso quede bloqueado al `90 %` y liberando todos los botones **Download Image**.
+- **Umbral de calidad equilibrado (`protocol/visonic.py`):** ajustado a `>= 85 %` o `2` intentos antes de guardar/acusar cada fotograma para evitar demoras excesivas a `9600` bps.
+
+### English
+
+#### Added
+- **Automatic `38400` bps switch for USR-TCP232 (`core/transport.py`, `core/client.py`):** when `direct_connection` is enabled over Ethernet without an ESPHome `select` entity, sends the 8-byte USR *Similar RFC2217 / Sync Baudrate* packet (`55 AA 55 00 96 00 03 99`) after `PM_SETBAUD(38400)`.
+
+#### Fixed
+- **45 s `F4` inactivity timeout (`protocol/visonic.py`):** clears any stale `"downloading"` state after 45 s without `0x03`/`0x05` packets (`complete` at `100%` if `image_id >= total_images`, otherwise `timeout`), preventing permanent `90%` stalls and unlocking all **Download Image** buttons.
+- **Balanced quality gate (`protocol/visonic.py`):** accepts frames at `>= 85%` completeness or `2` attempts to keep burst duration practical at `9600` bps.
+
 ## [1.2.11] - 2026-12-03
 
 ### Español

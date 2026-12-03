@@ -206,6 +206,37 @@ class TestProtocolP4(unittest.TestCase):
                 self.assertTrue(f.exists())
                 self.assertEqual(f.read_bytes(), b"\xff\xd8" + bytes([idx]) * 10 + b"\xff\xd9")
 
+    def test_build_usr_sync_baudrate_packets(self) -> None:
+        """build_usr_sync_baudrate matches USR-TCP232 Similar RFC2217 8-byte format."""
+        import importlib.util
+        import sys
+        from unittest.mock import MagicMock, patch
+
+        spec = importlib.util.spec_from_file_location(
+            "visonic_pkg.core.transport",
+            VISONIC_DIR / "core" / "transport.py",
+        )
+        assert spec is not None and spec.loader is not None
+        transport_mod = importlib.util.module_from_spec(spec)
+        transport_mod.__package__ = "visonic_pkg.core"
+        with patch.dict(
+            sys.modules,
+            {
+                "serialx": MagicMock(),
+                "homeassistant": MagicMock(),
+                "homeassistant.core": MagicMock(),
+                "visonic_pkg": MagicMock(),
+                "visonic_pkg.core": MagicMock(),
+                "visonic_pkg.protocol": MagicMock(),
+                "visonic_pkg.protocol.visonic": MagicMock(),
+            },
+        ):
+            spec.loader.exec_module(transport_mod)
+
+        self.assertEqual(transport_mod.build_usr_sync_baudrate(9600), bytes.fromhex("55 aa 55 00 25 80 03 a8"))
+        self.assertEqual(transport_mod.build_usr_sync_baudrate(38400), bytes.fromhex("55 aa 55 00 96 00 03 99"))
+        self.assertEqual(transport_mod.build_usr_sync_baudrate(115200), bytes.fromhex("55 aa 55 01 c2 00 03 c6"))
+
 
 if __name__ == "__main__":
     unittest.main()

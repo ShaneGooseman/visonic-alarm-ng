@@ -208,6 +208,7 @@ from .transport import (
     ClientVisonicProtocol,
     async_create_tcp_connection,
     async_create_usb_connection,
+    build_usr_sync_baudrate,
 )
 
 class VisonicClient:
@@ -1273,12 +1274,29 @@ class VisonicClient:
             else:
                 self.logstate_debug(f"NOT attempting to change Baud {baud}, entity id invalid")
 
+        async def set_panel_baud_and_usr_sync(baud: int):
+            self.logstate_debug(f"Setting Baud {baud} via USR Sync Baudrate")
+            set_panel_baud = getattr(self.visonicProtocol, "setPanelBaud", None)
+            retval = await set_panel_baud(baud) if callable(set_panel_baud) else AlCommandStatus.FAIL_INVALID_STATE
+            transport = getattr(self.cvp, "_transport", None)
+            if retval == AlCommandStatus.SUCCESS and transport is not None:
+                transport.write(build_usr_sync_baudrate(baud))
+                self._serial_baud_rate = baud
+                self.logstate_debug(f"USR Sync Baudrate sent for {baud} bps")
+            else:
+                self.logstate_debug(f"Panel baud not changed {retval}")
+
         if self.SystemStarted and self.visonicProtocol is not None:
             try:
                 device_type = self.config.get(CONF_DEVICE_TYPE, "")     # This must be set so default is an invalid setting
                 self.logstate_debug("[change baud] Comms Device Type is %s", device_type)
                 if device_type == DEVICE_TYPE_ETHERNET:
-                    self.hass.loop.create_task(set_panel_baud_and_select_entity(baud))
+                    if self.select_entity_id and valid_entity_id(self.select_entity_id):
+                        self.hass.loop.create_task(set_panel_baud_and_select_entity(baud))
+                    elif self.toBool(self.config.get(CONF_DIRECT_CONNECTION, False)):
+                        self.hass.loop.create_task(set_panel_baud_and_usr_sync(baud))
+                    else:
+                        self.logstate_debug(f"NOT attempting to change Baud {baud}, entity id invalid")
                 elif device_type == DEVICE_TYPE_USB:
                     path = self.config.get(CONF_PATH, "COM0")
                     self.hass.loop.create_task(set_panel_baud_and_change_serial_connection(path, baud))

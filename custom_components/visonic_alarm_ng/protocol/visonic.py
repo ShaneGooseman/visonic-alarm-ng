@@ -1232,6 +1232,7 @@ class ProtocolBase(AlPanelInterfaceHelper, AlPanelDataStream, MyChecksumCalc):
         self.ignoreF4DataMessages = False
         self.image_ignore = set()
         self._last_jpg_request_time = None
+        self._last_f4_activity_time = None
 
     def shutdownOperation(self):
         if not self.suspendAllOperations:
@@ -2959,6 +2960,20 @@ class ProtocolBase(AlPanelInterfaceHelper, AlPanelDataStream, MyChecksumCalc):
                         # Terminate stalled F4 image transfers after 10s without 0x05 packets
                         # so partial chunks are saved for retry and the manager does not stay blocked.
                         self.ImageManager.terminateIfExceededTimeout(10)
+                    elif self._last_f4_activity_time is not None and (self._getUTCTimeFunction() - self._last_f4_activity_time).total_seconds() >= 45:
+                        self._last_f4_activity_time = None
+                        for sensor in self.SensorList.values():
+                            if getattr(sensor, "image_status", None) == "downloading":
+                                info = getattr(sensor, "image_progress_info", None) or {}
+                                img_id = int(info.get("image_id", 0))
+                                tot_imgs = int(info.get("total_images", 0))
+                                if 0 < tot_imgs != 255 and img_id >= tot_imgs:
+                                    sensor.image_progress = 100
+                                    sensor.image_status = "complete"
+                                else:
+                                    sensor.image_status = "timeout"
+                                sensor.image_progress_info = {**info, "status": sensor.image_status}
+                                sensor.pushChange(AlSensorCondition.CAMERA)
 
                     # log.debug(f"[_sequencer] is {self.watchdog_counter}")
 
@@ -5916,6 +5931,8 @@ class PacketHandling(ProtocolBase):
         msgtype = data[0]
         sequence = data[2]
         datalen = data[3]
+        if msgtype in (0x03, 0x05):
+            self._last_f4_activity_time = self._getUTCTimeFunction()
 
         pushchange = False
 
@@ -6047,7 +6064,7 @@ class PacketHandling(ProtocolBase):
 
                         declared_size, attempt_count = self.ImageManager.getLastImageQuality()
                         completeness = (len(buffer) / declared_size) if declared_size > 0 else 1.0
-                        quality_ok = completeness >= 0.95 or attempt_count >= 3
+                        quality_ok = completeness >= 0.85 or attempt_count >= 2
                         is_final = lastimage or (0 < total_images != 255 and image_id >= total_images)
 
                         if not quality_ok:
@@ -6284,6 +6301,7 @@ class VisonicProtocol(PacketHandling):
                         self.image_ignore.discard(device)
                         if self.ImageManager.create(device, count):   # This makes sure that there isn't an ongoing image retrieval for this sensor
                             self._last_jpg_request_time = now
+                            self._last_f4_activity_time = now
                             self._update_image_progress(device, 0, count, 0, 1, "downloading")
                             self._add_message_to_send_queue(Send.GET_IMAGE, options=[ [1, count], [2, device] ])  #  
                             return AlCommandStatus.SUCCESS

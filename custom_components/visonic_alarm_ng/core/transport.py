@@ -71,6 +71,14 @@ class ClientVisonicProtocol(asyncio.Protocol):
         self._transport = None
 
 
+def build_usr_sync_baudrate(baud: int) -> bytes:
+    """Build an 8-byte USR-TCP232 Similar RFC2217 (8N1) Sync Baudrate command."""
+    baud_bytes = baud.to_bytes(3, "big")
+    params = 0x03  # 8 data bits, 1 stop bit, no parity
+    checksum = (sum(baud_bytes) + params) & 0xFF
+    return bytes([0x55, 0xAA, 0x55, *baud_bytes, params, checksum])
+
+
 def create_tcp_socket_connection(address: str, port: int) -> socket.socket | None:
     """Create a TCP socket to the panel adapter (intended to run in an executor thread)."""
     sock = None
