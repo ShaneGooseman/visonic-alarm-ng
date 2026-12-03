@@ -53,6 +53,7 @@ import re
 import inspect
 from inspect import currentframe, getframeinfo, stack
 import collections
+import difflib
 from collections import namedtuple
 
 try:
@@ -700,13 +701,70 @@ class AlSwitchDeviceHelper(AlSwitchDevice):
     def isOn(self) -> bool:
         return self.state #
 
+_STD_JPEG_DHT_BODY = bytes.fromhex(
+    "0000010501010101010100000000000000000102030405060708090a0b"
+    "0100030101010101010101010000000000000102030405060708090a0b"
+    "100002010303020403050504040000017d"
+    "01020300041105122131410613516107227114328191a1082342b1c11552d1f02433627282090a"
+    "161718191a25262728292a3435363738393a434445464748494a535455565758595a636465666768696a"
+    "737475767778797a838485868788898a92939495969798999aa2a3a4a5a6a7a8a9aab2b3b4b5b6b7b8b9ba"
+    "c2c3c4c5c6c7c8c9cad2d3d4d5d6d7d8d9dae1e2e3e4e5e6e7e8e9eaf1f2f3f4f5f6f7f8f9fa"
+    "1100020102040403040705040400010277"
+    "000102031104052131061241510761711322328108144291a1b1c109233352f0156272d10a162434e125f1"
+    "1718191a262728292a35363738393a434445464748494a535455565758595a636465666768696a"
+    "737475767778797a82838485868788898a92939495969798999aa2a3a4a5a6a7a8a9aab2b3b4b5b6b7b8b9ba"
+    "c2c3c4c5c6c7c8c9cad2d3d4d5d6d7d8d9dae2e3e4e5e6e7e8e9eaf2f3f4f5f6f7f8f9fa"
+)
+
+
+def _repair_standard_dht(buf: bytearray) -> bytearray:
+    """Reinsert the missing 192-byte middle of a standard FF C4 01 A2 DHT segment if truncated."""
+    if len(buf) < 4 or buf[:2] != b"\xff\xd8":
+        return buf
+    dht_pos = buf.find(b"\xff\xc4\x01\xa2", 2)
+    if dht_pos < 0:
+        return buf
+    sof_pos = buf.find(b"\xff\xc0", dht_pos + 4)
+    if sof_pos < 0 or sof_pos - (dht_pos + 2) != 226:
+        return buf
+    if buf[dht_pos + 4 : dht_pos + 4 + 114] == _STD_JPEG_DHT_BODY[:114] and buf[sof_pos - 110 : sof_pos] == _STD_JPEG_DHT_BODY[-110:]:
+        log.debug("[handle_msgtypeF4]       Repaired truncated standard DHT (+192B)")
+        return bytearray(buf[: dht_pos + 4] + _STD_JPEG_DHT_BODY + buf[sof_pos:])
+    return buf
+
+
+def _merge_chunk_sequences(prev_chunks: list[bytes], new_chunks: list[bytes], declared_size: int) -> list[bytes]:
+    """Merge chunks from two attempts of the same image while preserving order and declared size."""
+    if not prev_chunks:
+        return list(new_chunks)
+    if not new_chunks:
+        return list(prev_chunks)
+    sm = difflib.SequenceMatcher(None, prev_chunks, new_chunks, autojunk=False)
+    merged: list[bytes] = []
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            merged.extend(prev_chunks[i1:i2])
+        elif tag == "delete":
+            merged.extend(prev_chunks[i1:i2])
+        elif tag == "insert":
+            merged.extend(new_chunks[j1:j2])
+        elif tag == "replace":
+            merged.extend(prev_chunks[i1:i2])
+            merged.extend(new_chunks[j1:j2])
+    if declared_size > 0 and sum(len(c) for c in merged) > declared_size:
+        return list(new_chunks) if len(new_chunks) >= len(prev_chunks) else list(prev_chunks)
+    return merged
+
+
 class ImageRecord:
     # The details of an individual image
     
     def __init__(self, zone, image_id, size, next_seq, lastimage, parent):
         self.image_id = image_id              # The image_id is the image number from the panel.  The panel outputs a sequence of images.
         self.size = size                      # The size of the image in bytes
+        self.declared_size = size             # Original size declared in the 0x03 header
         self.buffer = bytearray(size)         # Data buffer
+        self.chunks: list[bytes] = []         # Received 0x05 payload chunks in order
         self.lastimage = lastimage            # Boolean, is this the last image that the panel is sending
         self.current = 0                      # current position in the buffer as if gets filled with data
         self.next_sequence = next_seq         # The panel sends the data in a series of messages that are sequenced
@@ -727,6 +785,27 @@ class ImageRecord:
         )
         return has_soi, has_eoi
 
+    def _finalize_buffer(self) -> None:
+        """Merge any prior retry chunks for this image and repair truncated standard DHT."""
+        chunks = self.chunks
+        if self.parent is not None and self.chunks:
+            key = (self.parent.unique_id, self.image_id, self.declared_size)
+            prev = self.parent.retry_chunks.get(key, [])
+            if prev:
+                merged = _merge_chunk_sequences(prev, self.chunks, self.declared_size)
+                if sum(len(c) for c in merged) > sum(len(c) for c in self.chunks):
+                    log.debug(
+                        f"[handle_msgtypeF4]       Merged retry chunks for image_id={self.image_id}: "
+                        f"{sum(len(c) for c in self.chunks)}B -> {sum(len(c) for c in merged)}B"
+                    )
+                    chunks = merged
+            self.parent.retry_chunks[key] = list(chunks)
+        raw = bytearray().join(chunks) if chunks else bytearray(self.buffer[:self.current])
+        repaired = _repair_standard_dht(raw)
+        self.buffer = repaired
+        self.current = len(repaired)
+        self.size = len(repaired)
+
     def addBufferData(self, databuffer, sequence) -> bool:
         if self.ongoing and self.next_sequence is not None and sequence == self.next_sequence:
             self.next_sequence = (self.next_sequence + 0x10) & 0xFF
@@ -737,11 +816,13 @@ class ImageRecord:
                 self.ongoing = False
                 return False
             self.buffer[self.current : self.current+datalen] = databuffer
+            self.chunks.append(bytes(databuffer))
             self.current = self.current + datalen
             if self.current == self.size:
                 # Could check the data for a jpg Start of Image "FF D8", Quantization Table "FF DB" and Start of Frame "FF C0", and maybe end of image "FF D9"
                 #   So "ff d8 ff db" at the start and "ff d9" at the end
                 #      "ff c0" is in the middle for the start of the image data itself
+                self._finalize_buffer()
                 self.ongoing = False
             elif datalen < 192 and self.current > 4:
                 has_soi, has_eoi = self._inspect_buffer(f"Short packet ({datalen}B) before declared size")
@@ -750,8 +831,7 @@ class ImageRecord:
                         f"[handle_msgtypeF4]       Complete JPEG detected at {self.current}B "
                         f"(declared {self.size}B); completing image"
                     )
-                    self.buffer = self.buffer[:self.current]
-                    self.size = self.current
+                    self._finalize_buffer()
                     self.ongoing = False
             log.debug(f"[handle_msgtypeF4]         current position {self.current}    next sequence = {self.next_sequence}       ongoing = {self.ongoing}")
             return True
@@ -772,6 +852,7 @@ class ImageZoneClass:
         self.unique_id = -1                    # Each sequence has a unique id
         self.current_image = None              # The current image being built
         self.images = { }                      # Image Store, images are replaced when a new one is sent
+        self.retry_chunks: dict[tuple[int, int, int], list[bytes]] = {}
     
     def isImageComplete(self) -> bool:
         return self.current_image.isImageComplete() if self.current_image is not None else False
@@ -814,6 +895,7 @@ class AlImageManager:
             return False
         self.last_image = None
         self.ImageZone[zone].count = count
+        self.ImageZone[zone].retry_chunks.clear()
         log.debug(f'[AlImageManager]  Create JPG : zone = {zone}   start time = {self.ImageZone[zone].start}   count = {self.ImageZone[zone].count}')
         return True
 
@@ -889,6 +971,14 @@ class AlImageManager:
         if img is not None:
             if img.current > 4:
                 img._inspect_buffer("Incomplete image terminated")
+            if img.chunks and self.current_zone in self.ImageZone:
+                zone_store = self.ImageZone[self.current_zone]
+                key = (zone_store.unique_id, img.image_id, img.declared_size)
+                zone_store.retry_chunks[key] = _merge_chunk_sequences(
+                    zone_store.retry_chunks.get(key, []),
+                    img.chunks,
+                    img.declared_size,
+                )
             if img.image_id in self.ImageZone[self.current_zone].images:
                 del self.ImageZone[self.current_zone].images[img.image_id]
             self.ImageZone[self.current_zone].current_image = None

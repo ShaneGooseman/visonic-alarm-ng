@@ -102,6 +102,51 @@ class TestProtocolP4(unittest.TestCase):
         manifest = json.loads((VISONIC_DIR / "manifest.json").read_text(encoding="utf-8"))
         self.assertRegex(manifest["version"], r"^\d+\.\d+\.\d+$")
 
+    def test_image_record_repairs_truncated_standard_dht(self) -> None:
+        """Missing 192-byte middle of FF C4 01 A2 DHT is reinserted so SOF0 dimensions parse."""
+        dht_body = pyhelper._STD_JPEG_DHT_BODY
+        truncated_dht = b"\xff\xc4\x01\xa2" + dht_body[:114] + dht_body[-110:]
+        sof0 = b"\xff\xc0\x00\x0b\x08\x00\xf0\x01\x40\x01\x00\x11\x00"
+        sos_eoi = b"\xff\xda\x00\x08\x01\x00\x00\x00\x3f\x00\xaa\xbb\xff\xd9"
+        payload = b"\xff\xd8" + truncated_dht + sof0 + sos_eoi
+
+        mgr = pyhelper.AlImageManager()
+        mgr.create(2, 10)
+        self.assertTrue(mgr.setCurrent(zone=2, unique_id=0xC1, image_id=1, size=1000, sequence=0x20, lastimage=False, totalimages=10))
+        self.assertTrue(mgr.addData(bytearray(payload[:192]), 0x30))
+        self.assertTrue(mgr.addData(bytearray(payload[192:]), 0x40))
+        self.assertTrue(mgr.isImageComplete())
+
+        _, _, _, _, buf, _ = mgr.getLastImageRecord()
+        self.assertEqual(len(buf), len(payload) + 192)
+        self.assertEqual(pyvisonic.PacketHandling._get_jpeg_dimensions(buf), (320, 240))
+
+    def test_image_manager_merges_chunks_across_retries(self) -> None:
+        """Partial chunks from a terminated attempt are merged into the next retry."""
+        c0 = b"\xff\xd8" + b"\x00" * 190
+        c1 = b"\x11" * 192
+        c2 = b"\x22" * 192
+        c3 = b"\x33" * 192
+        c4 = b"\x44" * 50 + b"\xff\xd9"
+
+        mgr = pyhelper.AlImageManager()
+        mgr.create(2, 10)
+
+        # Attempt 1: receives c0, c1, c3, then times out / terminates
+        self.assertTrue(mgr.setCurrent(zone=2, unique_id=0xC1, image_id=2, size=820, sequence=0x00, lastimage=False, totalimages=10))
+        for seq, c in zip((0x10, 0x20, 0x30), (c0, c1, c3)):
+            self.assertTrue(mgr.addData(bytearray(c), seq))
+        mgr.terminateImage()
+
+        # Attempt 2: receives c0, c2, c3, c4 (short EOI) -> merges c1 from attempt 1
+        self.assertTrue(mgr.setCurrent(zone=2, unique_id=0xC1, image_id=2, size=820, sequence=0x40, lastimage=False, totalimages=10))
+        for seq, c in zip((0x50, 0x60, 0x70, 0x80), (c0, c2, c3, c4)):
+            self.assertTrue(mgr.addData(bytearray(c), seq))
+        self.assertTrue(mgr.isImageComplete())
+
+        _, _, _, _, buf, _ = mgr.getLastImageRecord()
+        self.assertEqual(bytes(buf), c0 + c1 + c2 + c3 + c4)
+
 
 if __name__ == "__main__":
     unittest.main()

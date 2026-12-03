@@ -4,6 +4,20 @@ Todos los cambios relevantes de **Visonic Alarm NG** (`visonic_alarm_ng`), forke
 
 All notable changes to **Visonic Alarm NG** (`visonic_alarm_ng`), forked from [davesmeghead/visonic](https://github.com/davesmeghead/visonic) (`0.12.6.0`). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [SemVer](https://semver.org/).
 
+## [1.2.6] - 2026-12-03
+
+### Español
+
+#### Añadido
+- **Reparación automática de cabecera `DHT` JPEG (`protocol/helper.py`):** detecta cuando una tabla Huffman estándar `FF C4 01 A2` llega truncada por 192 bytes antes de `FF C0` y reinserta el bloque estándar faltante para que el JPEG sea decodificable y pase `_get_jpeg_dimensions`.
+- **Fusión de bloques entre reintentos (`protocol/helper.py`):** conserva y alinea los bloques recibidos entre reintentos de un mismo `(unique_id, image_id, size)`, incluidos los intentos terminados por timeout sin paquete corto final.
+
+### English
+
+#### Added
+- **Automatic JPEG `DHT` header repair (`protocol/helper.py`):** detects a standard `FF C4 01 A2` Huffman table truncated by 192 bytes before `FF C0` and reinserts the missing standard block so the JPEG decodes and passes `_get_jpeg_dimensions`.
+- **Cross-retry chunk merging (`protocol/helper.py`):** preserves and aligns received chunks across retries for the same `(unique_id, image_id, size)`, including attempts that time out without a short trailing packet.
+
 ## [1.2.5] - 2026-12-03
 
 ### Español
