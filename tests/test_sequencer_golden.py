@@ -39,7 +39,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-VISONIC_DIR = Path(__file__).resolve().parents[1] / "custom_components" / "visonic"
+VISONIC_DIR = Path(__file__).resolve().parents[1] / "custom_components" / "visonic_alarm_ng"
 if str(VISONIC_DIR) not in sys.path:
     sys.path.append(str(VISONIC_DIR))
 

@@ -16,7 +16,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.visonic.const import (
+from custom_components.visonic_alarm_ng.const import (
     CONF_PANEL_NUMBER,
     DOMAIN,
     VisonicConfigData,
@@ -44,7 +44,7 @@ def _no_translation_lookup(monkeypatch):
     It is not what these tests are about, and the translation cache is not
     populated in a unit test, so it is replaced by a no-op.
     """
-    monkeypatch.setattr("custom_components.visonic.translateLanguage", lambda _hass: None)
+    monkeypatch.setattr("custom_components.visonic_alarm_ng.translateLanguage", lambda _hass: None)
 
 
 async def test_missing_panel_number_raises_config_entry_error(hass):
@@ -86,7 +86,7 @@ async def test_duplicate_panel_number_raises_config_entry_error(hass):
 
 async def test_find_client_only_matches_the_same_panel_number(hass):
     """The duplicate guard is driven by ``findClient``; pin its matching rule."""
-    from custom_components.visonic import findClient
+    from custom_components.visonic_alarm_ng import findClient
 
     first = _entry(**{CONF_PANEL_NUMBER: 1})
     first.add_to_hass(hass)

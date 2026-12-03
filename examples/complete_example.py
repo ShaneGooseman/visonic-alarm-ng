@@ -4,9 +4,9 @@
 import os,sys,inspect,traceback
 # set the parent directory on the import path
 currentdir = os.path.dirname(os.path.abspath(inspect.getfile(inspect.currentframe())))
-# The integration lives in custom_components/visonic; the standalone tools now sit
+# The integration lives in custom_components/visonic_alarm_ng; the standalone tools now sit
 # at the root of the repository, so the import path is spelled out.
-parentdir = os.path.join(os.path.dirname(currentdir), "custom_components", "visonic")
+parentdir = os.path.join(os.path.dirname(currentdir), "custom_components", "visonic_alarm_ng")
 sys.path.insert(1000000,parentdir) 
 import time
 import json

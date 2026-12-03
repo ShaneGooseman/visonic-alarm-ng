@@ -9,7 +9,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 
 # The domain for the integration
-DOMAIN = "visonic"
+DOMAIN = "visonic_alarm_ng"
 MANUFACTURER = "Visonic"
 VISONIC_UNIQUE_NAME = "Visonic Alarm"
 VISONIC_TRANSLATION_KEY = "alarm_panel_key"

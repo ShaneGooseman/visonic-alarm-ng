@@ -5,7 +5,7 @@ alarm_panel_eventlog:
       example: 'alarm_control_panel.visonic_alarm'
       selector:
         entity:
-          integration: visonic
+          integration: visonic_alarm_ng
           domain: alarm_control_panel
     code:
       example: "1234"
@@ -20,7 +20,7 @@ alarm_panel_command:
       example: 'alarm_control_panel.visonic_alarm'
       selector:
         entity:
-          integration: visonic
+          integration: visonic_alarm_ng
           domain: alarm_control_panel
     command:
       required: true
@@ -55,7 +55,7 @@ alarm_panel_reconnect:
       example: 'alarm_control_panel.visonic_alarm'
       selector:
         entity:
-          integration: visonic
+          integration: visonic_alarm_ng
           domain: alarm_control_panel
 
 alarm_panel_zoneinfo:
@@ -65,7 +65,7 @@ alarm_panel_zoneinfo:
       example: 'alarm_control_panel.visonic_alarm'
       selector:
         entity:
-          integration: visonic
+          integration: visonic_alarm_ng
           domain: alarm_control_panel
 
 alarm_panel_x10:
@@ -75,7 +75,7 @@ alarm_panel_x10:
       example: 'switch.visonic_x02'
       selector:
         entity:
-          integration: visonic
+          integration: visonic_alarm_ng
           domain: switch
     x10command:
       required: true
@@ -96,7 +96,7 @@ alarm_sensor_bypass:
       required: true
       selector:
         entity:
-          integration: visonic
+          integration: visonic_alarm_ng
           domain: binary_sensor
     bypass:
       required: true
@@ -120,5 +120,5 @@ alarm_sensor_image:
       required: true
       selector:
         entity:
-          integration: visonic
+          integration: visonic_alarm_ng
           domain: image

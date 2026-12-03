@@ -7,9 +7,9 @@ import sys
 import unittest
 from pathlib import Path
 
-VISONIC_DIR = Path(__file__).resolve().parents[1] / "custom_components" / "visonic"
+VISONIC_DIR = Path(__file__).resolve().parents[1] / "custom_components" / "visonic_alarm_ng"
 if str(VISONIC_DIR) not in sys.path:
-    # Append (do not insert at 0) so custom_components/visonic/select.py does not shadow stdlib select.
+    # Append (do not insert at 0) so custom_components/visonic_alarm_ng/select.py does not shadow stdlib select.
     sys.path.append(str(VISONIC_DIR))
 
 from protocol import const as pyconst  # noqa: E402

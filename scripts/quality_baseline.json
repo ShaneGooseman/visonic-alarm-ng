@@ -3,24 +3,24 @@
   "ruff": "0.17.6",
   "mypy": "2.4.1",
   "ruff_findings": {
-    "custom_components/visonic/config_flow.py": {
+    "custom_components/visonic_alarm_ng/config_flow.py": {
       "B007": 1,
       "F541": 6,
       "F841": 2,
       "I001": 1
     },
-    "custom_components/visonic/core/client.py": {
+    "custom_components/visonic_alarm_ng/core/client.py": {
       "B007": 2,
       "F541": 23,
       "F841": 2,
       "I001": 3
     },
-    "custom_components/visonic/protocol/eprom.py": {
+    "custom_components/visonic_alarm_ng/protocol/eprom.py": {
       "B007": 2,
       "F401": 2,
       "I001": 5
     },
-    "custom_components/visonic/protocol/helper.py": {
+    "custom_components/visonic_alarm_ng/protocol/helper.py": {
       "B007": 2,
       "F401": 14,
       "F541": 4,
@@ -28,7 +28,7 @@
       "F841": 3,
       "I001": 5
     },
-    "custom_components/visonic/protocol/const.py": {
+    "custom_components/visonic_alarm_ng/protocol/const.py": {
       "B009": 4,
       "B010": 2,
       "F401": 1,
@@ -37,7 +37,7 @@
       "F841": 1,
       "I001": 1
     },
-    "custom_components/visonic/protocol/visonic.py": {
+    "custom_components/visonic_alarm_ng/protocol/visonic.py": {
       "B026": 1,
       "F401": 22,
       "F541": 51,
@@ -45,72 +45,72 @@
       "F841": 16,
       "I001": 6
     },
-    "custom_components/visonic/__init__.py": {
+    "custom_components/visonic_alarm_ng/__init__.py": {
       "B904": 1,
       "F401": 8,
       "F541": 14,
       "I001": 1
     },
-    "custom_components/visonic/alarm_control_panel.py": {
+    "custom_components/visonic_alarm_ng/alarm_control_panel.py": {
       "F401": 5,
       "I001": 1
     },
-    "custom_components/visonic/binary_sensor.py": {
+    "custom_components/visonic_alarm_ng/binary_sensor.py": {
       "F401": 1,
       "I001": 1
     },
-    "custom_components/visonic/const.py": {
+    "custom_components/visonic_alarm_ng/const.py": {
       "F401": 1,
       "I001": 1
     },
-    "custom_components/visonic/core/schema.py": {
+    "custom_components/visonic_alarm_ng/core/schema.py": {
       "F401": 16,
       "F841": 1,
       "I001": 1
     },
-    "custom_components/visonic/sensor.py": {
+    "custom_components/visonic_alarm_ng/sensor.py": {
       "F401": 3,
       "I001": 1
     },
-    "custom_components/visonic/siren.py": {
+    "custom_components/visonic_alarm_ng/siren.py": {
       "F401": 3,
       "F541": 1,
       "I001": 1
     },
-    "custom_components/visonic/select.py": {
+    "custom_components/visonic_alarm_ng/select.py": {
       "F811": 1,
       "I001": 1
     },
-    "custom_components/visonic/core/event_coordinator.py": {
+    "custom_components/visonic_alarm_ng/core/event_coordinator.py": {
       "I001": 1
     },
-    "custom_components/visonic/core/registry.py": {
+    "custom_components/visonic_alarm_ng/core/registry.py": {
       "I001": 1
     },
-    "custom_components/visonic/core/transport.py": {
+    "custom_components/visonic_alarm_ng/core/transport.py": {
       "I001": 1
     },
-    "custom_components/visonic/diagnostics.py": {
+    "custom_components/visonic_alarm_ng/diagnostics.py": {
       "I001": 1
     },
-    "custom_components/visonic/image.py": {
+    "custom_components/visonic_alarm_ng/image.py": {
       "I001": 1
     },
-    "custom_components/visonic/protocol/enums.py": {
+    "custom_components/visonic_alarm_ng/protocol/enums.py": {
       "I001": 1
     },
-    "custom_components/visonic/switch.py": {
+    "custom_components/visonic_alarm_ng/switch.py": {
       "I001": 1
     }
   },
   "mypy_findings": {
-    "custom_components/visonic/alarm_control_panel.py": {
+    "custom_components/visonic_alarm_ng/alarm_control_panel.py": {
       "arg-type": 12,
       "assignment": 1,
       "has-type": 6,
       "index": 1
     },
-    "custom_components/visonic/core/client.py": {
+    "custom_components/visonic_alarm_ng/core/client.py": {
       "arg-type": 13,
       "assignment": 13,
       "attr-defined": 19,
@@ -124,16 +124,16 @@
       "valid-type": 1,
       "var-annotated": 6
     },
-    "custom_components/visonic/core/transport.py": {
+    "custom_components/visonic_alarm_ng/core/transport.py": {
       "arg-type": 1,
       "override": 1
     },
-    "custom_components/visonic/protocol/eprom.py": {
+    "custom_components/visonic_alarm_ng/protocol/eprom.py": {
       "arg-type": 1,
       "assignment": 1,
       "no-redef": 7
     },
-    "custom_components/visonic/protocol/helper.py": {
+    "custom_components/visonic_alarm_ng/protocol/helper.py": {
       "arg-type": 17,
       "assignment": 3,
       "no-redef": 23,
@@ -142,7 +142,7 @@
       "union-attr": 2,
       "valid-type": 1
     },
-    "custom_components/visonic/protocol/visonic.py": {
+    "custom_components/visonic_alarm_ng/protocol/visonic.py": {
       "arg-type": 5,
       "assignment": 16,
       "attr-defined": 2,
@@ -157,10 +157,10 @@
       "valid-type": 1,
       "var-annotated": 4
     },
-    "custom_components/visonic/binary_sensor.py": {
+    "custom_components/visonic_alarm_ng/binary_sensor.py": {
       "assignment": 2
     },
-    "custom_components/visonic/protocol/const.py": {
+    "custom_components/visonic_alarm_ng/protocol/const.py": {
       "assignment": 16,
       "attr-defined": 2,
       "empty-body": 1,
@@ -168,23 +168,23 @@
       "return-value": 10,
       "syntax": 1
     },
-    "custom_components/visonic/select.py": {
+    "custom_components/visonic_alarm_ng/select.py": {
       "assignment": 1,
       "attr-defined": 1,
       "no-redef": 1,
       "valid-type": 1
     },
-    "custom_components/visonic/sensor.py": {
+    "custom_components/visonic_alarm_ng/sensor.py": {
       "assignment": 3,
       "attr-defined": 2
     },
-    "custom_components/visonic/image.py": {
+    "custom_components/visonic_alarm_ng/image.py": {
       "attr-defined": 2
     },
-    "custom_components/visonic/switch.py": {
+    "custom_components/visonic_alarm_ng/switch.py": {
       "attr-defined": 1
     },
-    "custom_components/visonic/config_flow.py": {
+    "custom_components/visonic_alarm_ng/config_flow.py": {
       "call-arg": 1
     }
   }

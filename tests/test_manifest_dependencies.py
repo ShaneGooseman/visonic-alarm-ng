@@ -28,7 +28,7 @@ from collections import Counter
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-INTEGRATION_DIR = REPO_ROOT / "custom_components" / "visonic"
+INTEGRATION_DIR = REPO_ROOT / "custom_components" / "visonic_alarm_ng"
 MANIFEST_PATH = INTEGRATION_DIR / "manifest.json"
 
 # Modules that Home Assistant itself provides to integrations, so they must NOT be
@@ -144,7 +144,7 @@ class TestManifestDependencies(unittest.TestCase):
         manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
         for key in ("domain", "name", "version", "config_flow", "requirements"):
             self.assertIn(key, manifest, f"manifest.json is missing '{key}'")
-        self.assertEqual(manifest["domain"], "visonic")
+        self.assertEqual(manifest["domain"], "visonic_alarm_ng")
 
 
 if __name__ == "__main__":

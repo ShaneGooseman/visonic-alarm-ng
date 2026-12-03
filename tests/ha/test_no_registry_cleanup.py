@@ -21,7 +21,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.visonic.const import DOMAIN
+from custom_components.visonic_alarm_ng.const import DOMAIN
 
 PLATFORM = "binary_sensor"
 

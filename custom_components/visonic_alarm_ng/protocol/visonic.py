@@ -1361,7 +1361,7 @@ class ProtocolBase(AlPanelInterfaceHelper, AlPanelDataStream, MyChecksumCalc):
                 # This could happen in normal operation if the despatcher thread is blocked in the "get" queue function
                 #     This is the exception for that
                 #         ERROR (MainThread) [homeassistant] Error doing job: Task was destroyed but it is pending! (<Task pending name='Task-202' coro=<ProtocolBase._despatcher() 
-                #             running at /config/custom_components/visonic/pyvisonic.py:1754> wait_for=<Future pending cb=[Task.task_wakeup()]>>)
+                #             running at /config/custom_components/visonic_alarm_ng/pyvisonic.py:1754> wait_for=<Future pending cb=[Task.task_wakeup()]>>)
                 log.debug("[_stop_despatcher]     Caused an exception")
                 log.debug(f"             {ex}")
             self.despatcherTask = None
@@ -5369,7 +5369,7 @@ class PacketHandling(ProtocolBase):
                             self.PartitionState[0].UpdatePanelState(panicmap[ch.data[4]])
                 
                 # e.g. 03 36 00 03 05 a4
-                # 2025-08-04 12:36:54.889 DEBUG (MainThread) [custom_components.visonic.pyvisonic] [handle_msgtypeB0]             stype.name='ALARM_DELAY'   partition=[0, 1]  sensor=54     self.getPartitionsInUse()={1, 2}
+                # 2025-08-04 12:36:54.889 DEBUG (MainThread) [custom_components.visonic_alarm_ng.pyvisonic] [handle_msgtypeB0]             stype.name='ALARM_DELAY'   partition=[0, 1]  sensor=54     self.getPartitionsInUse()={1, 2}
 
             case (B0SubType.PANEL_STATE_4, RAW.SIX_BYTE,  IndexName.MIXED, 1 ):
                 b = -1

@@ -29,7 +29,7 @@ select = [
 
 [tool.mypy]
 python_version = "3.13"
-files = ["custom_components/visonic"]
+files = ["custom_components/visonic_alarm_ng"]
 exclude = ["examples"]
 # Home Assistant and its dependencies are not installed in CI, so third party
 # imports resolve to Any. Both settings keep the result stable across machines.

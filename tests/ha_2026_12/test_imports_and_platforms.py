@@ -13,7 +13,7 @@ from pathlib import Path
 from homeassistant.const import __version__ as HA_VERSION
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-INTEGRATION_DIR = REPO_ROOT / "custom_components" / "visonic"
+INTEGRATION_DIR = REPO_ROOT / "custom_components" / "visonic_alarm_ng"
 
 
 def _parse_ha_version(version: str) -> tuple[int, int]:
@@ -29,20 +29,20 @@ def test_home_assistant_version_is_2026_12_or_newer() -> None:
 def test_integration_and_all_platforms_import_cleanly() -> None:
     """Every integration module and platform must import without errors on HA 2026.12+."""
     modules = [
-        "custom_components.visonic",
-        "custom_components.visonic.config_flow",
-        "custom_components.visonic.const",
-        "custom_components.visonic.core.client",
-        "custom_components.visonic.core.registry",
-        "custom_components.visonic.core.schema",
-        "custom_components.visonic.alarm_control_panel",
-        "custom_components.visonic.binary_sensor",
-        "custom_components.visonic.sensor",
-        "custom_components.visonic.select",
-        "custom_components.visonic.siren",
-        "custom_components.visonic.switch",
-        "custom_components.visonic.image",
-        "custom_components.visonic.diagnostics",
+        "custom_components.visonic_alarm_ng",
+        "custom_components.visonic_alarm_ng.config_flow",
+        "custom_components.visonic_alarm_ng.const",
+        "custom_components.visonic_alarm_ng.core.client",
+        "custom_components.visonic_alarm_ng.core.registry",
+        "custom_components.visonic_alarm_ng.core.schema",
+        "custom_components.visonic_alarm_ng.alarm_control_panel",
+        "custom_components.visonic_alarm_ng.binary_sensor",
+        "custom_components.visonic_alarm_ng.sensor",
+        "custom_components.visonic_alarm_ng.select",
+        "custom_components.visonic_alarm_ng.siren",
+        "custom_components.visonic_alarm_ng.switch",
+        "custom_components.visonic_alarm_ng.image",
+        "custom_components.visonic_alarm_ng.diagnostics",
     ]
     for name in modules:
         mod = importlib.import_module(name)
@@ -57,7 +57,7 @@ def test_hacs_minimum_version_is_2026_12_or_newer() -> None:
 
 def test_manifest_and_client_version_match() -> None:
     """manifest.json version and CLIENT_VERSION in core/client.py must stay in sync."""
-    from custom_components.visonic.core.client import CLIENT_VERSION
+    from custom_components.visonic_alarm_ng.core.client import CLIENT_VERSION
 
     manifest = json.loads((INTEGRATION_DIR / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["version"] == CLIENT_VERSION

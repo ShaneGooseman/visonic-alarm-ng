@@ -10,7 +10,7 @@ from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from unittest.mock import patch
 
-VISONIC_DIR = Path(__file__).resolve().parents[1] / "custom_components" / "visonic"
+VISONIC_DIR = Path(__file__).resolve().parents[1] / "custom_components" / "visonic_alarm_ng"
 
 
 def _build_ha_stubs() -> dict[str, ModuleType]:
@@ -133,7 +133,7 @@ def _build_ha_stubs() -> dict[str, ModuleType]:
 
     cc_pkg = ModuleType("custom_components")
     cc_pkg.__path__ = [str(VISONIC_DIR.parent)]
-    vis_pkg = ModuleType("custom_components.visonic")
+    vis_pkg = ModuleType("custom_components.visonic_alarm_ng")
     vis_pkg.__path__ = [str(VISONIC_DIR)]
 
     ha_comp = ModuleType("homeassistant.components")
@@ -161,7 +161,7 @@ def _build_ha_stubs() -> dict[str, ModuleType]:
 
     return {
         "custom_components": cc_pkg,
-        "custom_components.visonic": vis_pkg,
+        "custom_components.visonic_alarm_ng": vis_pkg,
         "voluptuous": vol,
         "voluptuous.schema_builder": vol_sb,
         "homeassistant": ha,
@@ -206,7 +206,7 @@ class TestOptionsFlowAndTranslations(unittest.TestCase):
 
         try:
             with patch.dict(sys.modules, stubs):
-                cf = importlib.import_module("custom_components.visonic.config_flow")
+                cf = importlib.import_module("custom_components.visonic_alarm_ng.config_flow")
 
                 entry = SimpleNamespace(
                     data={
@@ -238,7 +238,7 @@ class TestOptionsFlowAndTranslations(unittest.TestCase):
                 self.assertNotIn("host", done["data"])
         finally:
             for mod_name in list(sys.modules):
-                if mod_name.startswith("custom_components.visonic"):
+                if mod_name.startswith("custom_components.visonic_alarm_ng"):
                     del sys.modules[mod_name]
             if added_path:
                 sys.path.remove(custom_components_root)

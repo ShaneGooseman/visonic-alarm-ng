@@ -1,10 +1,10 @@
-[![](https://img.shields.io/github/release/ShaneGooseman/visonic/all.svg?style=for-the-badge)](https://github.com/ShaneGooseman/visonic/releases)
+[![](https://img.shields.io/github/release/ShaneGooseman/visonic-alarm-ng/all.svg?style=for-the-badge)](https://github.com/ShaneGooseman/visonic-alarm-ng/releases)
 [![](https://img.shields.io/badge/FORK%20MAINTAINER-%40ShaneGooseman-blue?style=for-the-badge)](https://github.com/ShaneGooseman)
 [![](https://img.shields.io/badge/ORIGINAL%20AUTHOR-%40davesmeghead-green?style=for-the-badge)](https://github.com/davesmeghead/visonic)
 
-[![Validated with HACS](https://github.com/ShaneGooseman/visonic/actions/workflows/validate.yaml/badge.svg)](https://github.com/ShaneGooseman/visonic/actions/workflows/validate.yaml)
-[![Validate with hassfest](https://github.com/ShaneGooseman/visonic/actions/workflows/hassfest.yaml/badge.svg)](https://github.com/ShaneGooseman/visonic/actions/workflows/hassfest.yaml)
-[![Unit Tests](https://github.com/ShaneGooseman/visonic/actions/workflows/tests.yaml/badge.svg)](https://github.com/ShaneGooseman/visonic/actions/workflows/tests.yaml)
+[![Validated with HACS](https://github.com/ShaneGooseman/visonic-alarm-ng/actions/workflows/validate.yaml/badge.svg)](https://github.com/ShaneGooseman/visonic-alarm-ng/actions/workflows/validate.yaml)
+[![Validate with hassfest](https://github.com/ShaneGooseman/visonic-alarm-ng/actions/workflows/hassfest.yaml/badge.svg)](https://github.com/ShaneGooseman/visonic-alarm-ng/actions/workflows/hassfest.yaml)
+[![Unit Tests](https://github.com/ShaneGooseman/visonic-alarm-ng/actions/workflows/tests.yaml/badge.svg)](https://github.com/ShaneGooseman/visonic-alarm-ng/actions/workflows/tests.yaml)
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/custom-components/hacs)
 
 [English](#english) | [Español](#español)
@@ -12,7 +12,7 @@
 ---
 
 <a name="english"></a>
-# Visonic Alarm Panel for Home Assistant
+# Visonic Alarm NG for Home Assistant
 
 This is a *custom integration* for [Home Assistant](https://www.home-assistant.io/), forked from [davesmeghead/visonic](https://github.com/davesmeghead/visonic) and modernized for Home Assistant Marketplace (formerly HACS) compliance, layered architecture (`core/` and `protocol/`), native diagnostic/measurement zone entities, hardened security, and improved `visonic_proxy` (PowerLink 3.1) interoperability.
 
@@ -39,24 +39,24 @@ This Home Assistant Integration allows you to:
 
 ## Documentation (Wiki)
 Full documentation is maintained in this repository's Wiki:
-- **English:** [Wiki Home](https://github.com/ShaneGooseman/visonic/wiki)
-- **Español:** [Inicio de la Wiki (ES)](https://github.com/ShaneGooseman/visonic/wiki/Home-ES)
+- **English:** [Wiki Home](https://github.com/ShaneGooseman/visonic-alarm-ng/wiki)
+- **Español:** [Inicio de la Wiki (ES)](https://github.com/ShaneGooseman/visonic-alarm-ng/wiki/Home-ES)
 
 Release history is tracked in [`CHANGELOG.md`](CHANGELOG.md).
 
 How to verify a change (regression harness, benchmarks, quality gates and the list of known issues):
-[Development & Testing](https://github.com/ShaneGooseman/visonic/wiki/Development-and-Testing).
+[Development & Testing](https://github.com/ShaneGooseman/visonic-alarm-ng/wiki/Development-and-Testing).
 
 ## Configuration
 Set up this integration from the **Settings → Devices & Services** page within Home Assistant (manual Ethernet/USB setup, Zeroconf auto-discovery for compatible proxies, and in-place reconfiguration are supported).
-To install via Marketplace (formerly HACS), add `https://github.com/ShaneGooseman/visonic` as a custom repository (category: *Integration*) in Marketplace, install it, and restart Home Assistant.
+To install via Marketplace (formerly HACS), add `https://github.com/ShaneGooseman/visonic-alarm-ng` as a custom repository (category: *Integration*) in Marketplace, install it, and restart Home Assistant.
 
-[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=visonic)
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=visonic_alarm_ng)
 
 ---
 
 <a name="español"></a>
-# Panel de Alarma Visonic para Home Assistant
+# Visonic Alarm NG para Home Assistant
 
 Esta es una *integración personalizada* para [Home Assistant](https://www.home-assistant.io/), bifurcada de [davesmeghead/visonic](https://github.com/davesmeghead/visonic) y modernizada con arquitectura por capas (`core/` y `protocol/`), compatibilidad con Home Assistant Marketplace (antes HACS), entidades nativas de diagnóstico y medición por zona, endurecimiento de seguridad e interoperabilidad mejorada con `visonic_proxy` (PowerLink 3.1).
 
@@ -83,16 +83,16 @@ Con esta integración de Home Assistant puedes:
 
 ## Documentación (Wiki)
 Toda la documentación actualizada está disponible en la Wiki de este repositorio:
-- **Español:** [Inicio de la Wiki (ES)](https://github.com/ShaneGooseman/visonic/wiki/Home-ES)
-- **English:** [Wiki Home](https://github.com/ShaneGooseman/visonic/wiki)
+- **Español:** [Inicio de la Wiki (ES)](https://github.com/ShaneGooseman/visonic-alarm-ng/wiki/Home-ES)
+- **English:** [Wiki Home](https://github.com/ShaneGooseman/visonic-alarm-ng/wiki)
 
 El historial de versiones se mantiene en [`CHANGELOG.md`](CHANGELOG.md).
 
 Cómo verificar un cambio (arnés de regresión, benchmarks, verjas de calidad y lista de problemas conocidos):
-[Desarrollo y pruebas](https://github.com/ShaneGooseman/visonic/wiki/Development-and-Testing-ES).
+[Desarrollo y pruebas](https://github.com/ShaneGooseman/visonic-alarm-ng/wiki/Development-and-Testing-ES).
 
 ## Configuración
 Configura esta integración desde **Ajustes → Dispositivos y servicios** en Home Assistant (compatible con configuración manual Ethernet/USB, autodescubrimiento Zeroconf para proxies compatibles y reconfiguración sin borrar la integración).
-Para instalarla con Marketplace (antes HACS), añade `https://github.com/ShaneGooseman/visonic` como repositorio personalizado (categoría *Integración*) en Marketplace, instálala y reinicia Home Assistant.
+Para instalarla con Marketplace (antes HACS), añade `https://github.com/ShaneGooseman/visonic-alarm-ng` como repositorio personalizado (categoría *Integración*) en Marketplace, instálala y reinicia Home Assistant.
 
-[![Abre tu instancia de Home Assistant y comienza a configurar una nueva integración.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=visonic)
+[![Abre tu instancia de Home Assistant y comienza a configurar una nueva integración.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=visonic_alarm_ng)

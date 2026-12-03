@@ -2,7 +2,7 @@
 
 Purpose
 -------
-The protocol layer (``custom_components/visonic/protocol``) does not import
+The protocol layer (``custom_components/visonic_alarm_ng/protocol``) does not import
 ``homeassistant``, so it can be executed standalone.  This harness drives the
 *real* ``VisonicProtocol`` object and records:
 
@@ -37,7 +37,7 @@ import unittest
 from pathlib import Path
 from typing import Any
 
-VISONIC_DIR = Path(__file__).resolve().parents[1] / "custom_components" / "visonic"
+VISONIC_DIR = Path(__file__).resolve().parents[1] / "custom_components" / "visonic_alarm_ng"
 if str(VISONIC_DIR) not in sys.path:
     sys.path.append(str(VISONIC_DIR))
 
@@ -135,7 +135,7 @@ def _rx_stream() -> list[bytes]:
 
     ``_handle_msgtypeA7`` is deliberately excluded: it does ``from .. import``
     which only resolves when the module is imported as
-    ``custom_components.visonic.protocol.visonic`` (i.e. inside Home Assistant),
+    ``custom_components.visonic_alarm_ng.protocol.visonic`` (i.e. inside Home Assistant),
     not standalone.  Its routing is covered by the dispatch snapshot below.
     """
     frames: list[bytes] = []

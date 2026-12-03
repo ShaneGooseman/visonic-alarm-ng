@@ -3,7 +3,7 @@
 Not a unit test (``unittest discover`` only picks up ``test*.py``).  Run it twice,
 once against the original tree and once against the refactored one::
 
-    python tests/bench_protocol_rx.py <path-to-custom_components/visonic> [iterations]
+    python tests/bench_protocol_rx.py <path-to-custom_components/visonic_alarm_ng> [iterations]
 
 It reports the time spent in the byte-stream decoding path (``data_received``),
 which is the hot path that runs for every byte the panel (or the proxy) sends.

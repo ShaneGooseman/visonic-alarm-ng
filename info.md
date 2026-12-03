@@ -1,11 +1,11 @@
-[![](https://img.shields.io/github/release/ShaneGooseman/visonic/all.svg?style=for-the-badge)](https://github.com/ShaneGooseman/visonic/releases)
+[![](https://img.shields.io/github/release/ShaneGooseman/visonic-alarm-ng/all.svg?style=for-the-badge)](https://github.com/ShaneGooseman/visonic-alarm-ng/releases)
 [![](https://img.shields.io/badge/FORK%20MAINTAINER-%40ShaneGooseman-blue?style=for-the-badge)](https://github.com/ShaneGooseman)
 [![](https://img.shields.io/badge/ORIGINAL%20AUTHOR-%40davesmeghead-green?style=for-the-badge)](https://github.com/davesmeghead/visonic)
 
-[![Validated with HACS](https://github.com/ShaneGooseman/visonic/actions/workflows/validate.yaml/badge.svg)](https://github.com/ShaneGooseman/visonic/actions/workflows/validate.yaml)
+[![Validated with HACS](https://github.com/ShaneGooseman/visonic-alarm-ng/actions/workflows/validate.yaml/badge.svg)](https://github.com/ShaneGooseman/visonic-alarm-ng/actions/workflows/validate.yaml)
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/custom-components/hacs)
 
-# Visonic Alarm Panel for Home Assistant / Panel de Alarma Visonic
+# Visonic Alarm NG for Home Assistant / Visonic Alarm NG para Home Assistant
 
 ## English
 Local Home Assistant custom integration for Visonic PowerMax and PowerMaster alarm panels over Ethernet (TCP / ESPHome / `visonic_proxy`) or USB/RS-232.
@@ -17,7 +17,7 @@ Local Home Assistant custom integration for Visonic PowerMax and PowerMaster ala
 - X10/PGM switches and PowerMaster Siren/Panic/Fire/Emergency triggers and Camera PIR images
 - Supports Zeroconf auto-discovery, in-place reconfiguration, and English/Spanish/French/Italian/Dutch translations
 - Specifically designed to work with [`ShaneGooseman/visonic_proxy`](https://github.com/ShaneGooseman/visonic_proxy) (socket `5002` or WebSocket `8082`), while remaining compatible with the original [`msp1974/visonic_proxy`](https://github.com/msp1974/visonic_proxy)
-- Documentation: [Wiki Home (EN)](https://github.com/ShaneGooseman/visonic/wiki)
+- Documentation: [Wiki Home (EN)](https://github.com/ShaneGooseman/visonic-alarm-ng/wiki)
 
 ## Español
 Integración personalizada local de Home Assistant para paneles de alarma Visonic PowerMax y PowerMaster por Ethernet (TCP / ESPHome / `visonic_proxy`) o USB/RS-232.
@@ -29,6 +29,6 @@ Integración personalizada local de Home Assistant para paneles de alarma Visoni
 - Interruptores X10/PGM, disparo de sirena/pánico/incendio/emergencia e imágenes de cámaras PIR en PowerMaster
 - Compatible con autodescubrimiento Zeroconf, reconfiguración directa e interfaz en español, inglés, francés, italiano y neerlandés
 - Diseñada específicamente para trabajar con [`ShaneGooseman/visonic_proxy`](https://github.com/ShaneGooseman/visonic_proxy) (modo socket `5002` o WebSocket `8082`), siendo también compatible con el [`msp1974/visonic_proxy`](https://github.com/msp1974/visonic_proxy) original
-- Documentación: [Inicio de la Wiki (ES)](https://github.com/ShaneGooseman/visonic/wiki/Home-ES)
+- Documentación: [Inicio de la Wiki (ES)](https://github.com/ShaneGooseman/visonic-alarm-ng/wiki/Home-ES)
 
-[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=visonic)
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=visonic_alarm_ng)

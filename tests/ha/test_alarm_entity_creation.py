@@ -31,9 +31,9 @@ from homeassistant.components.alarm_control_panel import (
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.visonic import alarm_control_panel as alarm_module
-from custom_components.visonic.const import DOMAIN, VisonicConfigData
-from custom_components.visonic.protocol.const import AlPanelStatus
+from custom_components.visonic_alarm_ng import alarm_control_panel as alarm_module
+from custom_components.visonic_alarm_ng.const import DOMAIN, VisonicConfigData
+from custom_components.visonic_alarm_ng.protocol.const import AlPanelStatus
 
 
 class _Recorder:

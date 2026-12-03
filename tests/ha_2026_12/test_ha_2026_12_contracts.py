@@ -15,9 +15,9 @@ from unittest.mock import MagicMock
 import pytest
 from homeassistant.helpers.entity import DeviceInfo
 
-from custom_components.visonic import alarm_control_panel as alarm_module
-from custom_components.visonic.core.client import VisonicClient
-from custom_components.visonic.protocol.const import AlPanelStatus
+from custom_components.visonic_alarm_ng import alarm_control_panel as alarm_module
+from custom_components.visonic_alarm_ng.core.client import VisonicClient
+from custom_components.visonic_alarm_ng.protocol.const import AlPanelStatus
 
 
 def _fake_alarm_client() -> MagicMock:
@@ -59,7 +59,7 @@ async def test_alarm_entity_device_info_is_dataclass_instance() -> None:
 
 def test_client_does_not_import_entity_undefined() -> None:
     """core.client must not rely on homeassistant.helpers.entity.UNDEFINED (removed in 2026.12)."""
-    import custom_components.visonic.core.client as client_module
+    import custom_components.visonic_alarm_ng.core.client as client_module
 
     assert not hasattr(client_module, "UNDEFINED")
     assert not hasattr(client_module, "UndefinedType")
@@ -72,11 +72,11 @@ async def test_on_new_sensor_suggested_area_behavior(monkeypatch: pytest.MonkeyP
 
     fake_dr = MagicMock()
     fake_dr.async_get_or_create.side_effect = lambda **kwargs: recorded_calls.append(kwargs) or MagicMock()
-    monkeypatch.setattr("custom_components.visonic.core.client.dr.async_get", lambda _hass: fake_dr)
+    monkeypatch.setattr("custom_components.visonic_alarm_ng.core.client.dr.async_get", lambda _hass: fake_dr)
 
     fake_ar = MagicMock()
     fake_ar.async_list_areas.return_value = [SimpleNamespace(id="area_1", name="Living Room")]
-    monkeypatch.setattr("custom_components.visonic.core.client.ar.async_get", lambda _hass: fake_ar)
+    monkeypatch.setattr("custom_components.visonic_alarm_ng.core.client.ar.async_get", lambda _hass: fake_ar)
 
     client = object.__new__(VisonicClient)
     client.hass = MagicMock()
