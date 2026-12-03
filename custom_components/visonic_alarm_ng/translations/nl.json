@@ -100,7 +100,8 @@
 					"arm_home_instant": "Inschakelen voor Thuis voert een directe inschakeling uit",
 					"allow_remote_arm": "Sta inschakeling van het paneel toe via Home Assistant",
 					"allow_remote_disarm": "Sta uitschakeling van het paneel toe via Home Assistant",
-					"allow_sensor_bypass": "Sta toe dat elke sensor wordt omzeild"
+					"allow_sensor_bypass": "Sta toe dat elke sensor wordt omzeild",
+					"direct_connection": "Directe paneelverbinding (zonder proxy)"
 				}
 			},
 			"parameters13": {
@@ -163,7 +164,8 @@
 					"arm_home_instant": "Inschakelen voor Thuis voert een directe inschakeling uit",
 					"allow_remote_arm": "Sta inschakeling van het paneel toe via Home Assistant",
 					"allow_remote_disarm": "Sta uitschakeling van het paneel toe via Home Assistant",
-					"allow_sensor_bypass": "Sta toe dat elke sensor wordt omzeild"
+					"allow_sensor_bypass": "Sta toe dat elke sensor wordt omzeild",
+					"direct_connection": "Directe paneelverbinding (zonder proxy)"
 				}
 			},
 			"parameters13": {

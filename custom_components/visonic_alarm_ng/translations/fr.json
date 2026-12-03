@@ -100,7 +100,8 @@
                     "arm_home_instant": "Armement Partiel effectue un Armement Partiel Instantan\u00e9",
                     "allow_remote_arm": "Permettre Armement de la Centrale \u00e0 partir de Home Assistant",
                     "allow_remote_disarm": "Permettre D\u00e9sarmement de la Centrale \u00e0 partir de Home Assistant",
-                    "allow_sensor_bypass": "Permettre by-pass des capteurs"
+                    "allow_sensor_bypass": "Permettre by-pass des capteurs",
+                    "direct_connection": "Connexion directe au panneau (sans proxy)"
                 }
             },
             "parameters13": {
@@ -163,7 +164,8 @@
                     "arm_home_instant": "Armement Partiel effectue un Armement Partiel Instantan\u00e9",
                     "allow_remote_arm": "Permettre Armement de la Centrale \u00e0 partir de Home Assistant",
                     "allow_remote_disarm": "Permettre D\u00e9sarmement de la Centrale \u00e0 partir de Home Assistant",
-                    "allow_sensor_bypass": "Permettre by-pass des capteurs"
+                    "allow_sensor_bypass": "Permettre by-pass des capteurs",
+                    "direct_connection": "Connexion directe au panneau (sans proxy)"
                 }
             },
             "parameters13": {

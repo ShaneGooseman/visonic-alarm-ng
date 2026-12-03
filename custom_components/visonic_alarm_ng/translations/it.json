@@ -100,7 +100,8 @@
                     "arm_home_instant": "Inserimento modalit\u00E0 Casa istantanea",
                     "allow_remote_arm": "Consenti inserimento da remoto da Home Assistant",
                     "allow_remote_disarm": "Consenti disinserimento da remoto da Home Assistant",
-                    "allow_sensor_bypass": "Consenti di bypassare ogni sensore"
+                    "allow_sensor_bypass": "Consenti di bypassare ogni sensore",
+                    "direct_connection": "Connessione diretta alla centrale (senza proxy)"
                 }
             },
             "parameters13": {
@@ -163,7 +164,8 @@
                     "arm_home_instant": "Inserimento modalit\u00E0 Casa istantanea",
                     "allow_remote_arm": "Consenti inserimento da remoto da Home Assistant",
                     "allow_remote_disarm": "Consenti disinserimento da remoto da Home Assistant",
-                    "allow_sensor_bypass": "Consenti di bypassare ogni sensore"
+                    "allow_sensor_bypass": "Consenti di bypassare ogni sensore",
+                    "direct_connection": "Connessione diretta alla centrale (senza proxy)"
                 }
             },
             "parameters13": {

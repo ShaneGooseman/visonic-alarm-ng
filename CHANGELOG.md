@@ -4,6 +4,18 @@ Todos los cambios relevantes de **Visonic Alarm NG** (`visonic_alarm_ng`), forke
 
 All notable changes to **Visonic Alarm NG** (`visonic_alarm_ng`), forked from [davesmeghead/visonic](https://github.com/davesmeghead/visonic) (`0.12.6.0`). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [SemVer](https://semver.org/).
 
+## [1.2.1] - 2026-12-03
+
+### Español
+
+#### Añadido
+- **Conexión directa con la alarma (sin proxy):** nueva opción `direct_connection` en configuración/opciones (`parameters10`, desactivada por defecto). Cuando está activa, crea un botón **`Download Image`** (`button.py`) en cada sensor Camera PIR para solicitar la descarga de imágenes bajo demanda sin afectar a instalaciones con `visonic_proxy`.
+
+### English
+
+#### Added
+- **Direct panel connection (no proxy):** new `direct_connection` option in config/options (`parameters10`, disabled by default). When enabled, creates an on-demand **`Download Image`** button (`button.py`) on each Camera PIR sensor without affecting `visonic_proxy` setups.
+
 ## [1.2.0] - 2026-12-03
 
 Primera release de **Visonic Alarm NG** (`visonic_alarm_ng`), que consolida toda la modernización realizada desde el fork de `davesmeghead/visonic` (`0.12.6.0`) junto con la compatibilidad exclusiva para Home Assistant `2026.12.0+`.

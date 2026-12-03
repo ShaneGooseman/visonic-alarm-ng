@@ -37,6 +37,7 @@ def test_integration_and_all_platforms_import_cleanly() -> None:
         "custom_components.visonic_alarm_ng.core.schema",
         "custom_components.visonic_alarm_ng.alarm_control_panel",
         "custom_components.visonic_alarm_ng.binary_sensor",
+        "custom_components.visonic_alarm_ng.button",
         "custom_components.visonic_alarm_ng.sensor",
         "custom_components.visonic_alarm_ng.select",
         "custom_components.visonic_alarm_ng.siren",

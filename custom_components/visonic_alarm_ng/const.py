@@ -96,6 +96,7 @@ CONF_X10_COMMAND = "x10command"
 CONF_ENABLE_REMOTE_ARM = "allow_remote_arm"
 CONF_ENABLE_REMOTE_DISARM = "allow_remote_disarm"
 CONF_ENABLE_SENSOR_BYPASS = "allow_sensor_bypass"
+CONF_DIRECT_CONNECTION = "direct_connection"
 CONF_ARM_CODE_AUTO = "arm_without_usercode"
 CONF_FORCE_KEYPAD = "force_numeric_keypad"
 CONF_ARM_HOME_ENABLED = "arm_home_enabled"
@@ -115,6 +116,7 @@ PIN_REGEX = "^[0-9]{4}$"
 PLATFORMS = [
     Platform.ALARM_CONTROL_PANEL,
     Platform.BINARY_SENSOR,
+    Platform.BUTTON,
     Platform.IMAGE,
     Platform.SELECT,
     Platform.SIREN,

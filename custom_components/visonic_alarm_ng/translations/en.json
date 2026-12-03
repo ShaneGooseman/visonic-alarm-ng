@@ -139,7 +139,8 @@
                     "arm_home_instant": "Arm Home performs an Arm Home Instant",
                     "allow_remote_arm": "Allow Panel Arm from Home Assistant",
                     "allow_remote_disarm": "Allow Panel DisArm from Home Assistant",
-                    "allow_sensor_bypass": "Allow each sensor to be bypassed"
+                    "allow_sensor_bypass": "Allow each sensor to be bypassed",
+                    "direct_connection": "Direct panel connection (no proxy)"
                 },
                 "data_description": {
                     "arm_without_usercode": "Attempt to arm without sending a user code (only supported by certain panels).",
@@ -150,7 +151,8 @@
                     "arm_home_instant": "If enabled, Arm Home sends an instant arm command (no entry delay). Leave off for normal entry delay.",
                     "allow_remote_arm": "Permit arming the alarm panel from Home Assistant.",
                     "allow_remote_disarm": "Permit disarming the alarm panel from Home Assistant.",
-                    "allow_sensor_bypass": "Allow bypassing individual zones/sensors from Home Assistant."
+                    "allow_sensor_bypass": "Allow bypassing individual zones/sensors from Home Assistant.",
+                    "direct_connection": "Enable when connected directly via RS-232/USB or a transparent bridge without visonic_proxy. Enables an on-demand image download button on Camera PIR sensors."
                 }
             },
             "parameters13": {
@@ -234,7 +236,8 @@
                     "arm_home_instant": "Arm Home performs an Arm Home Instant",
                     "allow_remote_arm": "Allow Panel Arm from Home Assistant",
                     "allow_remote_disarm": "Allow Panel DisArm from Home Assistant",
-                    "allow_sensor_bypass": "Allow each sensor to be bypassed"
+                    "allow_sensor_bypass": "Allow each sensor to be bypassed",
+                    "direct_connection": "Direct panel connection (no proxy)"
                 },
                 "data_description": {
                     "arm_without_usercode": "Attempt to arm without sending a user code (only supported by certain panels).",
@@ -245,7 +248,8 @@
                     "arm_home_instant": "If enabled, Arm Home sends an instant arm command (no entry delay). Leave off for normal entry delay.",
                     "allow_remote_arm": "Permit arming the alarm panel from Home Assistant.",
                     "allow_remote_disarm": "Permit disarming the alarm panel from Home Assistant.",
-                    "allow_sensor_bypass": "Allow bypassing individual zones/sensors from Home Assistant."
+                    "allow_sensor_bypass": "Allow bypassing individual zones/sensors from Home Assistant.",
+                    "direct_connection": "Enable when connected directly via RS-232/USB or a transparent bridge without visonic_proxy. Enables an on-demand image download button on Camera PIR sensors."
                 }
             },
             "parameters13": {

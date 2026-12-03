@@ -139,7 +139,8 @@
                     "arm_home_instant": "Armado en casa realiza un armado en casa instantáneo",
                     "allow_remote_arm": "Permitir armar el panel desde Home Assistant",
                     "allow_remote_disarm": "Permitir desarmar el panel desde Home Assistant",
-                    "allow_sensor_bypass": "Permitir anular (bypass) cada sensor"
+                    "allow_sensor_bypass": "Permitir anular (bypass) cada sensor",
+                    "direct_connection": "Conexión directa con la alarma (sin proxy)"
                 },
                 "data_description": {
                     "arm_without_usercode": "Intenta armar sin enviar código de usuario (solo compatible con algunos modelos de panel).",
@@ -150,7 +151,8 @@
                     "arm_home_instant": "Si se activa, Armado en casa envía armado instantáneo (sin retardo de entrada). Déjalo desactivado para respetar el retardo de entrada.",
                     "allow_remote_arm": "Autoriza armar el panel de alarma desde Home Assistant.",
                     "allow_remote_disarm": "Autoriza desarmar el panel de alarma desde Home Assistant.",
-                    "allow_sensor_bypass": "Permite anular (bypass) zonas o sensores individuales desde Home Assistant."
+                    "allow_sensor_bypass": "Permite anular (bypass) zonas o sensores individuales desde Home Assistant.",
+                    "direct_connection": "Actívalo si conectas directamente por RS-232/USB o adaptador transparente sin visonic_proxy. Habilita un botón para descargar imágenes bajo demanda en cámaras PIR."
                 }
             },
             "parameters13": {
@@ -234,7 +236,8 @@
                     "arm_home_instant": "Armado en casa realiza un armado en casa instantáneo",
                     "allow_remote_arm": "Permitir armar el panel desde Home Assistant",
                     "allow_remote_disarm": "Permitir desarmar el panel desde Home Assistant",
-                    "allow_sensor_bypass": "Permitir anular (bypass) cada sensor"
+                    "allow_sensor_bypass": "Permitir anular (bypass) cada sensor",
+                    "direct_connection": "Conexión directa con la alarma (sin proxy)"
                 },
                 "data_description": {
                     "arm_without_usercode": "Intenta armar sin enviar código de usuario (solo compatible con algunos modelos de panel).",
@@ -245,7 +248,8 @@
                     "arm_home_instant": "Si se activa, Armado en casa envía armado instantáneo (sin retardo de entrada). Déjalo desactivado para respetar el retardo de entrada.",
                     "allow_remote_arm": "Autoriza armar el panel de alarma desde Home Assistant.",
                     "allow_remote_disarm": "Autoriza desarmar el panel de alarma desde Home Assistant.",
-                    "allow_sensor_bypass": "Permite anular (bypass) zonas o sensores individuales desde Home Assistant."
+                    "allow_sensor_bypass": "Permite anular (bypass) zonas o sensores individuales desde Home Assistant.",
+                    "direct_connection": "Actívalo si conectas directamente por RS-232/USB o adaptador transparente sin visonic_proxy. Habilita un botón para descargar imágenes bajo demanda en cámaras PIR."
                 }
             },
             "parameters13": {

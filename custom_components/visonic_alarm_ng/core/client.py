@@ -20,6 +20,7 @@ from homeassistant.components.binary_sensor import (
     DOMAIN as BINARY_SENSOR_DOMAIN,
     BinarySensorDeviceClass,
 )
+from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN
 from homeassistant.components.image import DOMAIN as IMAGE_DOMAIN
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
@@ -61,6 +62,7 @@ from ..const import (
     CONF_COMMAND,
     CONF_DEVICE_BAUD,
     CONF_DEVICE_TYPE,
+    CONF_DIRECT_CONNECTION,
     CONF_DOWNLOAD_CODE,
     CONF_EMER_OFF_DELAY,
     CONF_EMULATION_MODE,
@@ -133,7 +135,7 @@ from ..protocol.const import (
 )
 from ..protocol.visonic import VisonicProtocol
 
-CLIENT_VERSION = "1.2.0"
+CLIENT_VERSION = "1.2.1"
 
 MAX_CLIENT_LOG_ENTRIES = 1000
 
@@ -261,6 +263,7 @@ class VisonicClient:
             self.onChangeHandler = set()
             self.panel_entity_name = {}
             self.image_list = list()
+            self.image_button_list: list[int] = list()
             self.zone_measurement_sensors: set[tuple[int, str]] = set()
             self._created_sensor_ids: set[int] = set()
             self._created_switch_ids: set[int] = set()
@@ -881,6 +884,8 @@ class VisonicClient:
                     self._sensor_entities.pop(dev_id, None)
                     if dev_id in self.image_list:
                         self.image_list.remove(dev_id)
+                    if dev_id in self.image_button_list:
+                        self.image_button_list.remove(dev_id)
                     self.zone_measurement_sensors = {
                         item for item in self.zone_measurement_sensors if item[0] != dev_id
                     }
@@ -905,10 +910,18 @@ class VisonicClient:
         # We might not know the sensor type when we first startup, could be standard mode or whatever
         self.logstate_debug("Adding Sensor Image %s", sensor)
         async with self.visonic_sensor_setup_lock:
-            if sensor.getDeviceID() not in self.image_list and sensor.getSensorType() == AlSensorType.CAMERA:
-                self.image_list.append(sensor.getDeviceID())
-                # The connection to the panel allows interaction with the sensor, including asking to get the image from a camera
-                await self._setupVisonicEntity(IMAGE_DOMAIN, sensor)
+            dev_id = sensor.getDeviceID()
+            if sensor.getSensorType() == AlSensorType.CAMERA:
+                if dev_id not in self.image_list:
+                    self.image_list.append(dev_id)
+                    # The connection to the panel allows interaction with the sensor, including asking to get the image from a camera
+                    await self._setupVisonicEntity(IMAGE_DOMAIN, sensor)
+                if (
+                    self.toBool(self.config.get(CONF_DIRECT_CONNECTION, False))
+                    and dev_id not in self.image_button_list
+                ):
+                    self.image_button_list.append(dev_id)
+                    await self._setupVisonicEntity(BUTTON_DOMAIN, sensor)
 
     async def create_zone_measurement_entities(self, sensor: AlSensorDevice):
         """Create native temperature/illuminance sensor entities when a zone reports them."""
@@ -1709,14 +1722,15 @@ class VisonicClient:
                     self._generateBusEventReason(PanelCondition.CHECK_EVENT_LOG_COMMAND, retval, "EventLog", "Event Log Request")
             # The check_the_basics and decode_code_from_call_data functions send a failure notification so no need to here
 
-    def getJPG(self, ident: int, count : int):
-        """Send a request to get the jpg images from a camera """
+    def getJPG(self, ident: int, count: int) -> AlCommandStatus:
+        """Send a request to get the jpg images from a camera."""
         if not self.DisableAllCommands:
             # ident in range 1 to 64
             if self.visonicProtocol is not None:
-                retval = self.visonicProtocol.getJPG(ident, count)
-        else:
-            self.createNotification(AvailableNotifications.COMMAND_NOT_SENT, f"Visonic Alarm Panel: Panel Commands Disabled")
+                return self.visonicProtocol.getJPG(ident, count)
+            return AlCommandStatus.FAIL_PANEL_NO_CONNECTION
+        self.createNotification(AvailableNotifications.COMMAND_NOT_SENT, "Visonic Alarm Panel: Panel Commands Disabled")
+        return AlCommandStatus.FAIL_USER_CONFIG_PREVENTED
 
     async def async_service_sensor_image(self, call):
         """Service call to bypass a sensor in the panel."""
@@ -2157,6 +2171,7 @@ class VisonicClient:
         self._sensor_entities.clear()
         self._switch_entities.clear()
         self.image_list.clear()
+        self.image_button_list.clear()
         self.zone_measurement_sensors.clear()
         self.panel_entity_name.clear()
         # Reset the run time data parameters, keep client (and the dispatchers are all kept but set to None above)

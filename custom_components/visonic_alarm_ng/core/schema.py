@@ -32,6 +32,7 @@ from ..const import (
     CONF_ENABLE_REMOTE_ARM,
     CONF_ENABLE_REMOTE_DISARM,
     CONF_ENABLE_SENSOR_BYPASS,
+    CONF_DIRECT_CONNECTION,
     CONF_ARM_CODE_AUTO,
     CONF_FORCE_KEYPAD,
     CONF_ARM_HOME_ENABLED,
@@ -289,6 +290,10 @@ class VisonicSchema:
             vol.Optional(
                 CONF_ENABLE_SENSOR_BYPASS,
                 default=self.create_default(options, CONF_ENABLE_SENSOR_BYPASS, False),
+            ): bool,
+            vol.Optional(
+                CONF_DIRECT_CONNECTION,
+                default=self.create_default(options, CONF_DIRECT_CONNECTION, False),
             ): bool,
         }
 

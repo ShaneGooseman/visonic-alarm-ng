@@ -61,6 +61,7 @@ def _build_ha_stubs() -> dict[str, ModuleType]:
     ha_const.Platform = SimpleNamespace(
         ALARM_CONTROL_PANEL="alarm_control_panel",
         BINARY_SENSOR="binary_sensor",
+        BUTTON="button",
         IMAGE="image",
         SELECT="select",
         SENSOR="sensor",
