@@ -378,9 +378,7 @@ class VisonicClient:
         return self.panelident
 
     def getMyString(self) -> str:
-        if self.getPanelID() > 0:
-            return "visonic_p" + str(self.panelident) + "_"
-        return "visonic_"
+        return self.getDevicePrefix(self.panelident)
 
     def getAlarmPanelUniqueIdent(self):
         if self.getPanelID() > 0:
