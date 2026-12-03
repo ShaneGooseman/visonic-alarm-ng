@@ -1,5 +1,5 @@
 {
-    "title": "Visonic Alarm Panel",
+    "title": "Visonic Alarm NG",
     "config": {
         "abort": {
             "already_configured": "Alarm Panel Connection Already Configured",

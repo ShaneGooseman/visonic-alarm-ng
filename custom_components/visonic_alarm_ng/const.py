@@ -22,7 +22,7 @@ class SensorEntityFeature(IntFlag):
 
 # Constants for sending a persistent notification to the frontend when there is a fault
 NOTIFICATION_ID = f"{DOMAIN}_notification"
-NOTIFICATION_TITLE = "Visonic Alarm Panel"
+NOTIFICATION_TITLE = "Visonic Alarm NG"
 
 # The HA bus events that this integration can generate
 ALARM_PANEL_CHANGE_EVENT = f"{DOMAIN}_alarm_panel_state"
