@@ -1107,8 +1107,22 @@ class VisonicClient:
             or (sensor.getLux() is not None and (dev_id, "lux") not in self.zone_measurement_sensors)
         ):
             self.hass.async_create_task(self.create_zone_measurement_entities(sensor))
+        if c == AlSensorCondition.CAMERA:
+            for other_id, entities in self._sensor_entities.items():
+                if other_id != dev_id:
+                    for ent in entities:
+                        refresh = getattr(ent, "_on_client_change", None)
+                        if callable(refresh) and hasattr(ent, "async_press"):
+                            refresh()
         if c == AlSensorCondition.CAMERA and sensor.hasJPG and getattr(sensor, "jpg_data", None):
             self.hass.async_create_task(self._async_save_camera_media(sensor))
+
+    def isImageDownloadInProgress(self) -> bool:
+        """Return True if any Camera PIR zone is currently downloading images."""
+        img_mgr = getattr(self.visonicProtocol, "ImageManager", None)
+        if img_mgr is not None and img_mgr.isImageDataInProgress():
+            return True
+        return any(getattr(s, "image_status", None) == "downloading" for s in self.sensor_list)
 
     async def _async_save_camera_media(self, sensor: AlSensorDevice) -> None:
         """Persist each Camera PIR frame and compose burst GIF/MP4 in Home Assistant media."""

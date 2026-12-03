@@ -136,6 +136,7 @@ class VisonicImageButton(ButtonEntity):
             )
             and self._visonic_device is not None
             and self._visonic_device.isEnrolled()
+            and not self._client.isImageDownloadInProgress()
         )
 
     async def async_press(self) -> None:

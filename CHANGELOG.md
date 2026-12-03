@@ -4,6 +4,20 @@ Todos los cambios relevantes de **Visonic Alarm NG** (`visonic_alarm_ng`), forke
 
 All notable changes to **Visonic Alarm NG** (`visonic_alarm_ng`), forked from [davesmeghead/visonic](https://github.com/davesmeghead/visonic) (`0.12.6.0`). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [SemVer](https://semver.org/).
 
+## [1.2.11] - 2026-12-03
+
+### Español
+
+#### Añadido
+- **Filtro mínimo de calidad antes de aceptar/guardar (`protocol/helper.py`, `protocol/visonic.py`):** no guarda la imagen ni envía `0d f4 07 00` hasta alcanzar `>= 95 %` del tamaño declarado o agotar 3 intentos, permitiendo que los reintentos completen los bloques faltantes para mejorar la calidad de las fotos y del GIF/MP4.
+- **Bloqueo global del botón *Download Image* (`button.py`, `core/client.py`, `protocol/visonic.py`):** deshabilita el botón de descarga en todas las cámaras mientras haya cualquier descarga en curso.
+
+### English
+
+#### Added
+- **Minimum quality gate before ack/save (`protocol/helper.py`, `protocol/visonic.py`):** defers saving and `0d f4 07 00` acknowledgement until `>= 95%` of declared bytes are assembled or 3 attempts complete, so retries fill missing blocks for higher-quality JPEGs and GIF/MP4 clips.
+- **Global *Download Image* button lock (`button.py`, `core/client.py`, `protocol/visonic.py`):** disables the download button across all camera entities while any image download is active.
+
 ## [1.2.10] - 2026-12-03
 
 ### Español

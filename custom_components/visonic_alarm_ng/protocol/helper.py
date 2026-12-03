@@ -763,6 +763,7 @@ class ImageRecord:
         self.image_id = image_id              # The image_id is the image number from the panel.  The panel outputs a sequence of images.
         self.size = size                      # The size of the image in bytes
         self.declared_size = size             # Original size declared in the 0x03 header
+        self.attempt_count = 1                # Attempt number for this (unique_id, image_id, size)
         self.buffer = bytearray(size)         # Data buffer
         self.chunks: list[bytes] = []         # Received 0x05 payload chunks in order
         self.lastimage = lastimage            # Boolean, is this the last image that the panel is sending
@@ -853,6 +854,7 @@ class ImageZoneClass:
         self.current_image = None              # The current image being built
         self.images = { }                      # Image Store, images are replaced when a new one is sent
         self.retry_chunks: dict[tuple[int, int, int], list[bytes]] = {}
+        self.retry_counts: dict[tuple[int, int, int], int] = {}
     
     def isImageComplete(self) -> bool:
         return self.current_image.isImageComplete() if self.current_image is not None else False
@@ -896,6 +898,7 @@ class AlImageManager:
         self.last_image = None
         self.ImageZone[zone].count = count
         self.ImageZone[zone].retry_chunks.clear()
+        self.ImageZone[zone].retry_counts.clear()
         log.debug(f'[AlImageManager]  Create JPG : zone = {zone}   start time = {self.ImageZone[zone].start}   count = {self.ImageZone[zone].count}')
         return True
 
@@ -916,6 +919,10 @@ class AlImageManager:
 
         # Always replace the existing ImageRecord if one already exists
         record = ImageRecord(zone = zone, image_id = image_id, size = size, lastimage = lastimage, next_seq = (sequence + 0x10) & 0xFF, parent = self.ImageZone[zone])
+        attempt_key = (unique_id, image_id, size)
+        attempt = self.ImageZone[zone].retry_counts.get(attempt_key, 0) + 1
+        self.ImageZone[zone].retry_counts[attempt_key] = attempt
+        record.attempt_count = attempt
 
         if image_id in self.ImageZone[zone].images:
             del self.ImageZone[zone].images[image_id]
@@ -953,6 +960,12 @@ class AlImageManager:
             if self.last_image.parent is not None:
                 return self.last_image.zone, self.last_image.parent.unique_id, self.last_image.image_id, self.last_image.parent.totalimages, self.last_image.buffer, self.last_image.lastimage
         return -1, -1, -1, -1, None, False
+
+    def getLastImageQuality(self) -> tuple[int, int]:
+        """Return (declared_size, attempt_count) for the last completed image."""
+        if self.last_image is not None:
+            return self.last_image.declared_size, self.last_image.attempt_count
+        return 0, 1
 
     def isValidImage(self, zone, image) -> bool:
         return zone in self.ImageZone and image in self.ImageZone[zone].images

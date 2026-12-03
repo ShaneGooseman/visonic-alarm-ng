@@ -6045,33 +6045,43 @@ class PacketHandling(ProtocolBase):
                         #    f1.write(buffer)
                         #    f1.close()
 
+                        declared_size, attempt_count = self.ImageManager.getLastImageQuality()
+                        completeness = (len(buffer) / declared_size) if declared_size > 0 else 1.0
+                        quality_ok = completeness >= 0.95 or attempt_count >= 3
                         is_final = lastimage or (0 < total_images != 255 and image_id >= total_images)
 
-                        if zone - 1 in self.SensorList and width <= 1024 and height <= 768:
-                            log.debug(f"[handle_msgtypeF4]           Saving Image sensor {zone}   width {width}    height {height}")
-                            sensor_dev = self.SensorList[zone - 1]
-                            sensor_dev.jpg_data = buffer
-                            sensor_dev.jpg_time = t
-                            sensor_dev.jpg_image_id = image_id
-                            sensor_dev.jpg_unique_id = unique_id
-                            sensor_dev.jpg_total_images = total_images
-                            sensor_dev.jpg_is_final = is_final
-                            sensor_dev.hasJPG = True
-                            sensor_dev.pushChange(AlSensorCondition.CAMERA)
-
-                        if self.PanelMode in [AlPanelMode.POWERLINK, AlPanelMode.STANDARD_PLUS, AlPanelMode.POWERLINK_BRIDGED, AlPanelMode.STANDARD]:
-                            # Acknowledge receipt of this image; the panel immediately starts the next image on 0d f4 07 00
-                            self._add_message_to_send_queue(
-                                self._build_f4_command([0xF4, 0x07, 0x00, 0x01, 0x04, zone & 0xFF, unique_id & 0xFF, image_id & 0xFF, 0x00])
+                        if not quality_ok:
+                            log.debug(
+                                f"[handle_msgtypeF4]           Deferring ack/save for image_id={image_id} "
+                                f"(attempt {attempt_count}/3, {len(buffer)}/{declared_size}B = {completeness:.0%}) to merge missing blocks on retry"
                             )
-
-                        if is_final:
-                            # Tell the panel we received that one OK, we're ready for the next
-                            log.debug(f"[handle_msgtypeF4]         Finished everything so stopping as we've just received the last image")
-                            self._update_image_progress(zone, image_id, total_images, len(buffer), len(buffer), "complete")
-                            self.ImageManager.terminateImage()
+                            self._update_image_progress(zone, image_id, total_images, len(buffer), declared_size or len(buffer), "downloading")
                         else:
-                            self._update_image_progress(zone, image_id, total_images, len(buffer), len(buffer), "downloading")
+                            if zone - 1 in self.SensorList and width <= 1024 and height <= 768:
+                                log.debug(f"[handle_msgtypeF4]           Saving Image sensor {zone}   width {width}    height {height}")
+                                sensor_dev = self.SensorList[zone - 1]
+                                sensor_dev.jpg_data = buffer
+                                sensor_dev.jpg_time = t
+                                sensor_dev.jpg_image_id = image_id
+                                sensor_dev.jpg_unique_id = unique_id
+                                sensor_dev.jpg_total_images = total_images
+                                sensor_dev.jpg_is_final = is_final
+                                sensor_dev.hasJPG = True
+                                sensor_dev.pushChange(AlSensorCondition.CAMERA)
+
+                            if self.PanelMode in [AlPanelMode.POWERLINK, AlPanelMode.STANDARD_PLUS, AlPanelMode.POWERLINK_BRIDGED, AlPanelMode.STANDARD]:
+                                # Acknowledge receipt of this image; the panel immediately starts the next image on 0d f4 07 00
+                                self._add_message_to_send_queue(
+                                    self._build_f4_command([0xF4, 0x07, 0x00, 0x01, 0x04, zone & 0xFF, unique_id & 0xFF, image_id & 0xFF, 0x00])
+                                )
+
+                            if is_final:
+                                # Tell the panel we received that one OK, we're ready for the next
+                                log.debug(f"[handle_msgtypeF4]         Finished everything so stopping as we've just received the last image")
+                                self._update_image_progress(zone, image_id, total_images, len(buffer), len(buffer), "complete")
+                                self.ImageManager.terminateImage()
+                            else:
+                                self._update_image_progress(zone, image_id, total_images, len(buffer), len(buffer), "downloading")
 
                 else:
                     log.debug(f"[handle_msgtypeF4]         Message out of sequence, dumping all data")
@@ -6274,6 +6284,7 @@ class VisonicProtocol(PacketHandling):
                         self.image_ignore.discard(device)
                         if self.ImageManager.create(device, count):   # This makes sure that there isn't an ongoing image retrieval for this sensor
                             self._last_jpg_request_time = now
+                            self._update_image_progress(device, 0, count, 0, 1, "downloading")
                             self._add_message_to_send_queue(Send.GET_IMAGE, options=[ [1, count], [2, device] ])  #  
                             return AlCommandStatus.SUCCESS
                     else:

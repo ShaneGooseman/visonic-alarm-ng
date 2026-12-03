@@ -146,6 +146,7 @@ class TestProtocolP4(unittest.TestCase):
 
         _, _, _, _, buf, _ = mgr.getLastImageRecord()
         self.assertEqual(bytes(buf), c0 + c1 + c2 + c3 + c4)
+        self.assertEqual(mgr.getLastImageQuality(), (820, 2))
 
     def test_build_f4_command_crc16(self) -> None:
         """_build_f4_command computes little-endian CRC-16-CCITT matching PowerLink captures."""
