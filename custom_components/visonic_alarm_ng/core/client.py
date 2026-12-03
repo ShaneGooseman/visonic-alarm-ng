@@ -4,7 +4,9 @@ import collections
 from collections.abc import Callable
 from datetime import datetime, timezone
 from enum import IntEnum
+import json
 import logging
+from pathlib import Path
 import re
 from typing import Any
 
@@ -135,7 +137,16 @@ from ..protocol.const import (
 )
 from ..protocol.visonic import VisonicProtocol
 
-CLIENT_VERSION = "1.2.3"
+def _load_client_version() -> str:
+    """Read integration version from manifest.json."""
+    try:
+        manifest_path = Path(__file__).resolve().parents[1] / "manifest.json"
+        return str(json.loads(manifest_path.read_text(encoding="utf-8")).get("version", "unknown"))
+    except (OSError, ValueError):
+        return "unknown"
+
+
+CLIENT_VERSION = _load_client_version()
 
 MAX_CLIENT_LOG_ENTRIES = 1000
 

@@ -5819,6 +5819,7 @@ class PacketHandling(ProtocolBase):
         """Parse JPEG SOF marker to extract (width, height) without external dependencies."""
         length = len(buffer)
         if length < 4 or buffer[0] != 0xFF or buffer[1] != 0xD8:
+            log.debug(f"[_get_jpeg_dimensions] Invalid SOI or too short: length={length} head={toString(buffer[:8])}")
             return None
         idx = 2
         sof_markers = {
@@ -5831,23 +5832,28 @@ class PacketHandling(ProtocolBase):
             while idx < length and buffer[idx] == 0xFF:
                 idx += 1
             if idx >= length:
+                log.debug(f"[_get_jpeg_dimensions] Reached end after 0xFF padding at idx={idx} length={length}")
                 return None
             marker = buffer[idx]
             idx += 1
             if marker in (0xD8, 0x01) or (0xD0 <= marker <= 0xD7):
                 continue
             if marker in (0xD9, 0xDA):
+                log.debug(f"[_get_jpeg_dimensions] Hit marker 0x{marker:02x} before SOF at idx={idx} length={length}")
                 return None
             if idx + 2 > length:
+                log.debug(f"[_get_jpeg_dimensions] Truncated segment length for marker 0x{marker:02x} at idx={idx} length={length}")
                 return None
             seg_len = (buffer[idx] << 8) | buffer[idx + 1]
             if seg_len < 2 or idx + seg_len > length:
+                log.debug(f"[_get_jpeg_dimensions] Invalid seg_len={seg_len} for marker 0x{marker:02x} at idx={idx} length={length}")
                 return None
             if marker in sof_markers and seg_len >= 7:
                 height = (buffer[idx + 3] << 8) | buffer[idx + 4]
                 width = (buffer[idx + 5] << 8) | buffer[idx + 6]
                 return (width, height)
             idx += seg_len
+        log.debug(f"[_get_jpeg_dimensions] No SOF marker found: length={length}")
         return None
 
     def _update_image_progress(
@@ -5983,6 +5989,7 @@ class PacketHandling(ProtocolBase):
                 log.debug(f"[handle_msgtypeF4]        Panel sending image for Zone {zone} but it does not exist or is not a CAMERA")
 
         elif msgtype == 0x05:   # JPG Data
+            log.debug(f"[handle_msgtypeF4] 0x05 packet: len={len(data)} seq=0x{sequence:02x} datalen={datalen} raw={toString(data)}")
             if self.ignoreF4DataMessages:
                 log.debug(f"[handle_msgtypeF4]        Not processing F4 0x05 data")
             elif self.ImageManager.hasStartedSequence():

@@ -715,6 +715,18 @@ class ImageRecord:
         self.zone = zone                      # The zone that the image is from
         self.parent = parent                  # The parent ImageZoneClass
         
+    def _inspect_buffer(self, context: str) -> tuple[bool, bool]:
+        """Log buffer head/tail diagnostics and return (has_soi, has_eoi)."""
+        head_hex = self.buffer[:min(16, self.current)].hex(" ")
+        tail_hex = self.buffer[max(0, self.current - 16):self.current].hex(" ")
+        has_soi = self.buffer[:2] == b"\xff\xd8"
+        has_eoi = self.buffer[self.current - 2:self.current] == b"\xff\xd9"
+        log.debug(
+            f"[handle_msgtypeF4]       {context} "
+            f"({self.current}/{self.size}): soi={has_soi} eoi={has_eoi} head=[{head_hex}] tail=[{tail_hex}]"
+        )
+        return has_soi, has_eoi
+
     def addBufferData(self, databuffer, sequence) -> bool:
         if self.ongoing and self.next_sequence is not None and sequence == self.next_sequence:
             self.next_sequence = (self.next_sequence + 0x10) & 0xFF
@@ -732,14 +744,7 @@ class ImageRecord:
                 #      "ff c0" is in the middle for the start of the image data itself
                 self.ongoing = False
             elif datalen < 192 and self.current > 4:
-                head_hex = self.buffer[:min(16, self.current)].hex(" ")
-                tail_hex = self.buffer[max(0, self.current - 16):self.current].hex(" ")
-                has_soi = self.buffer[:2] == b"\xff\xd8"
-                has_eoi = self.buffer[self.current - 2:self.current] == b"\xff\xd9"
-                log.debug(
-                    f"[handle_msgtypeF4]       Short packet ({datalen}B) before declared size "
-                    f"({self.current}/{self.size}): soi={has_soi} eoi={has_eoi} head=[{head_hex}] tail=[{tail_hex}]"
-                )
+                has_soi, has_eoi = self._inspect_buffer(f"Short packet ({datalen}B) before declared size")
                 if has_soi and has_eoi:
                     log.debug(
                         f"[handle_msgtypeF4]       Complete JPEG detected at {self.current}B "
@@ -882,6 +887,8 @@ class AlImageManager:
     def terminateImage(self):
         img = self._current_image()
         if img is not None:
+            if img.current > 4:
+                img._inspect_buffer("Incomplete image terminated")
             if img.image_id in self.ImageZone[self.current_zone].images:
                 del self.ImageZone[self.current_zone].images[img.image_id]
             self.ImageZone[self.current_zone].current_image = None

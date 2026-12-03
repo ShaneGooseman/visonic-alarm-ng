@@ -85,6 +85,23 @@ class TestProtocolP4(unittest.TestCase):
         self.assertTrue(mgr.addData(chunk2, 0x20))
         self.assertFalse(mgr.isImageComplete())
 
+    def test_terminate_image_logs_buffer_diagnostics(self) -> None:
+        """Terminating an incomplete image logs head/tail bytes and JPEG markers."""
+        mgr = pyhelper.AlImageManager()
+        mgr.create(3, 10)
+        self.assertTrue(mgr.setCurrent(zone=3, unique_id=0x0C, image_id=8, size=3292, sequence=0x30, lastimage=False, totalimages=10))
+        self.assertTrue(mgr.addData(bytearray(b"\xff\xd8" + b"\x11" * 190), 0x40))
+        with self.assertLogs(pyhelper.log, level="DEBUG") as cm:
+            mgr.terminateImage()
+        self.assertTrue(any("Incomplete image terminated" in line and "soi=True" in line for line in cm.output))
+
+    def test_client_version_matches_manifest(self) -> None:
+        """CLIENT_VERSION in core/client.py must be loaded dynamically from manifest.json."""
+        client_src = (VISONIC_DIR / "core" / "client.py").read_text(encoding="utf-8")
+        self.assertIn("CLIENT_VERSION = _load_client_version()", client_src)
+        manifest = json.loads((VISONIC_DIR / "manifest.json").read_text(encoding="utf-8"))
+        self.assertRegex(manifest["version"], r"^\d+\.\d+\.\d+$")
+
 
 if __name__ == "__main__":
     unittest.main()

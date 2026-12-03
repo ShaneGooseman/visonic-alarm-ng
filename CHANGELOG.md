@@ -4,6 +4,26 @@ Todos los cambios relevantes de **Visonic Alarm NG** (`visonic_alarm_ng`), forke
 
 All notable changes to **Visonic Alarm NG** (`visonic_alarm_ng`), forked from [davesmeghead/visonic](https://github.com/davesmeghead/visonic) (`0.12.6.0`). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [SemVer](https://semver.org/).
 
+## [1.2.5] - 2026-12-03
+
+### Español
+
+#### Añadido
+- **Logging detallado de paquetes `F4 0x05` (`protocol/visonic.py`):** registra en debug `len`, `seq`, `datalen` y los bytes crudos completos (`raw`) de cada paquete `0x05`, además del motivo exacto y desplazamiento cuando `_get_jpeg_dimensions` no encuentra la cabecera SOF.
+- **Diagnóstico en `terminateImage` (`protocol/helper.py`):** registra cabecera, cola y marcadores JPEG `FF D8` / `FF D9` cuando la transferencia termina de forma manual o por timeout.
+
+#### Corregido
+- **Versión de cliente dinámica (`core/client.py`):** `CLIENT_VERSION` se lee automáticamente desde `manifest.json` para evitar desincronizaciones en los logs respecto a la versión instalada.
+
+### English
+
+#### Added
+- **Detailed `F4 0x05` packet logging (`protocol/visonic.py`):** logs `len`, `seq`, `datalen`, and full raw hex bytes (`raw`) for every `0x05` packet at debug level, plus the exact failure reason and offset when `_get_jpeg_dimensions` cannot parse an SOF header.
+- **`terminateImage` diagnostics (`protocol/helper.py`):** logs head/tail hex bytes and `FF D8` / `FF D9` JPEG markers when an image transfer terminates manually or times out.
+
+#### Fixed
+- **Dynamic `CLIENT_VERSION` (`core/client.py`):** reads `CLIENT_VERSION` dynamically from `manifest.json` so logs always match the installed version.
+
 ## [1.2.4] - 2026-12-03
 
 ### Español
