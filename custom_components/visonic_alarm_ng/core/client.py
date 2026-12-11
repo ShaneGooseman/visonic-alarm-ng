@@ -228,6 +228,7 @@ class VisonicClient:
         self.strlog: collections.deque[str] = collections.deque(maxlen=MAX_CLIENT_LOG_ENTRIES)
         self.panelident = panelident
         self.doingRestart = None
+        self._unloading = False
         self.logstate_debug(f"init panel {str(panelident)}  language {str(self.hass.config.language)}")
         self._initialise()
         self.logstate_debug(f"Exclude sensor list = {self.exclude_sensor_list}     Exclude x10 list = {self.exclude_x10_list}")
@@ -287,8 +288,9 @@ class VisonicClient:
         self.sensor_list = list()
         self.x10_list = list()
 
-        self.delayBetweenAttempts = 60.0
-        self.totalAttempts = 0
+        if not preserve_entities:
+            self.delayBetweenAttempts = float(self.config.get(CONF_RETRY_CONNECTION_DELAY, 60.0))
+            self.totalAttempts = int(self.config.get(CONF_RETRY_CONNECTION_COUNT, 0))
 
         self.DisableAllCommands = False
         self.ForceStandardMode = False
@@ -1554,8 +1556,11 @@ class VisonicClient:
                 )    # Reconnect comms
             else:
                 self.setSelectEntity(str(baud))
-                if termination == AlTerminationType.NO_DATA_FROM_PANEL_DISCONNECTED:
-                    # If it's a disconnection (we did have a connection and data) and we can change baud then make sure it's not a discconnect because of a baud change
+                if termination in (
+                    AlTerminationType.NO_DATA_FROM_PANEL_DISCONNECTED,
+                    AlTerminationType.NO_DATA_FROM_PANEL_NEVER_CONNECTED,
+                ):
+                    # If it's a disconnection (or never connected) and we can change baud then do a full restart sequence
                     self.panel_disconnection_counter += 1
                     self.hass.loop.create_task(self.async_reconnect_and_restart(allow_comms = False, force_reconnect = False, allow_restart = True))    # Do a full restart sequence (do not allow a simple comms reconnect)
 
@@ -1566,7 +1571,8 @@ class VisonicClient:
         else:                                                               # Are we already in the middle of a restart or reconnection
             self.connection_baud_list = self.connection_baud_list_reset.copy()
             self.panel_disconnection_counter += 1
-            self.hass.loop.create_task(self.async_reconnect_and_restart(allow_comms = True, force_reconnect = False, allow_restart = True))    # Try a reconnect first and if it fails then do the restart sequence (X attempts every Y seconds)
+            # onProblem is called after shutdownOperation() has stopped the protocol, so a full restart is required
+            self.hass.loop.create_task(self.async_reconnect_and_restart(allow_comms = False, force_reconnect = False, allow_restart = True))
 
     # pmGetPin: Convert a PIN given as 4 digit string in the PIN PDU format as used in messages to powermax
     def pmGetPin(self, code: str, partition : int):
@@ -2120,65 +2126,75 @@ class VisonicClient:
             await asyncio.sleep(1.0)
 
     async def async_reconnect_and_restart(self, force_reconnect : bool, allow_comms : bool, allow_restart : bool) -> bool:
+        if self._unloading:
+            return False
 
-        async def _async_panel_restart(): 
+        async def _async_panel_restart():
             try:
                 # Deschedule point to allow other threads to complete
                 await asyncio.sleep(0.0)
                 # Deschedule point to allow other threads to complete
                 await asyncio.sleep(0.0)
+                if self._unloading:
+                    return
                 if self.SystemStarted:
                     # If not already stopped, then stop the integrations connection to the panel
                     self.logstate_debug("........... _async_panel_restart, stopping panel interaction")
                     await self.async_panel_stop(killRestart = False)  # this should set self.SystemStarted to False
 
                 self.logstate_debug("........... _async_panel_restart, attempting reconnection")
-                await self.async_connect(force=False)
-                
+                await self.async_connect(force=force_reconnect and self.totalAttempts == 0)
+
             except Exception as ex:
                 # Do not cause a full Home Assistant Exception, keep it local here
                 self.logstate_warning(f"........... _async_panel_restart, caused exception {ex}")
-
-            self.doingRestart = None
+            finally:
+                self.doingRestart = None
 
         if not self.alreadyDoingThisFunction:
             epicfail = False
             self.alreadyDoingThisFunction = True
             try:
-                if self.SystemStarted:
-                    if self.totalAttempts > 0 or force_reconnect:                  # If the user says 0 restart attempts then do not restart at all
-                        if self.doingRestart is None:
+                if self.totalAttempts > 0 or force_reconnect:                  # If the user says 0 restart attempts then do not restart at all
+                    if self.doingRestart is None:
+                        if self.SystemStarted:
                             self.logstate_debug(f"Setting up panel reconnection to Visonic Panel {self.getPanelID()}")
-                            if allow_comms and await self._async_connect_comms():                  # Try a simple comms reconnect first, evaluated left to right
+                            if (
+                                allow_comms
+                                and self.visonicProtocol is not None
+                                and self.visonicProtocol.isrunning
+                                and await self._async_connect_comms()
+                            ):
                                 self.logstate_debug(f"Setting up panel reconnection success to Visonic Panel {self.getPanelID()}")
                                 self._fireHAEvent(event_id = PanelCondition.CONNECTION, datadictionary = {"state": "connected", "attempt": 1})
                             elif self.doingRestart is None:                        # Check doingRestart again as it could have changed
-                                if allow_restart:                                      # if the simple reconnect fails then optionally do a restart, 
+                                if allow_restart or force_reconnect:               # if the simple reconnect fails then optionally do a restart,
                                     self.logstate_debug(f"Doing a Full Restart to Visonic Panel {self.getPanelID()}")
-                                    self.doingRestart = self.hass.async_create_task(_async_panel_restart())    # do restart 
+                                    self.doingRestart = self.hass.async_create_task(_async_panel_restart())    # do restart
                                 else:
                                     self.logstate_debug(f"Setting up panel reconnection failed to Visonic Panel {self.getPanelID()}. Restart not allowed in this context.")
                                     epicfail = True
                             else:
                                 self.logstate_debug(f"Setting up panel reconnection failed to Visonic Panel {self.getPanelID()}. And a Restart is in progress.")
+                        elif allow_restart or force_reconnect:
+                            self.logstate_debug(f"System stopped, doing a Full Restart to Visonic Panel {self.getPanelID()}")
+                            self.doingRestart = self.hass.async_create_task(_async_panel_restart())
                         else:
-                            self.logstate_debug(f"Not Setting up panel reconnection, already doing Restart to Visonic Panel {self.getPanelID()}")
+                            self.logstate_info(f"Sorry, a simple Reconnection is not possible to Visonic Panel {self.getPanelID()} as system has stopped and restart is not allowed")
                             epicfail = True
                     else:
-                        self.logstate_info(f"Sorry, a simple Reconnection is not possible to Visonic Panel {self.getPanelID()} user specified 0 reconnect attempts")
-                        epicfail = True
+                        self.logstate_debug(f"Not Setting up panel reconnection, already doing Restart to Visonic Panel {self.getPanelID()}")
                 else:
-                    self.logstate_info(f"Sorry, a simple Reconnection is not possible to Visonic Panel {self.getPanelID()} as system has stopped and lost all context, so please Reload")
+                    self.logstate_info(f"Sorry, a simple Reconnection is not possible to Visonic Panel {self.getPanelID()} user specified 0 reconnect attempts")
                     epicfail = True
             finally:
                 self.alreadyDoingThisFunction = False
             if epicfail:
                 self.logstate_debug(f"   Epic Fail, stopping connection to Visonic Panel {self.getPanelID()}")
                 await self.async_panel_stop()
-                
+
             return True   # Did something
         return False      # Did nothing
-
     async def async_service_panel_reconnect(self, call = None):
         """Service call to re-connect the comms connection."""
         # This is callable from frontend and checks user permission
@@ -2193,24 +2209,26 @@ class VisonicClient:
             # Do not cause a full Home Assistant Exception, keep it local here
             self.logstate_warning(f"........... async_service_panel_reconnect, caused exception {ex}")
 
-    async def async_panel_stop(self, killRestart : bool = True) -> bool:
+    async def async_panel_stop(self, killRestart : bool = True, unloading : bool = False) -> bool:
         """Service call to stop the connection."""
 
         success = True
+        if unloading:
+            self._unloading = True
         try:
-            if self.SystemStarted:
-                # If there's an ongoing restart then terminate it
-                if killRestart and self.doingRestart is not None:
-                    self.logstate_debug("........... _kill_restart, there is already an ongoing restart so stopping it")
-                    try:
-                        self.doingRestart.cancel()
-                        await asyncio.gather(self.doingRestart, return_exceptions=True)
-                    except Exception as ex:
-                        self.logstate_debug("...........             Caused an exception")
-                        self.logstate_debug(f"                           {ex}")   
-                    self.doingRestart = None
-                    self.logstate_debug("........... _kill_restart,                  ............... Ongoing Restart has been stopped")
+            # If there's an ongoing restart then terminate it even if SystemStarted is False
+            if killRestart and self.doingRestart is not None:
+                self.logstate_debug("........... _kill_restart, there is already an ongoing restart so stopping it")
+                try:
+                    self.doingRestart.cancel()
+                    await asyncio.gather(self.doingRestart, return_exceptions=True)
+                except Exception as ex:
+                    self.logstate_debug("...........             Caused an exception")
+                    self.logstate_debug(f"                           {ex}")
+                self.doingRestart = None
+                self.logstate_debug("........... _kill_restart,                  ............... Ongoing Restart has been stopped")
 
+            if self.SystemStarted:
                 # stop the usb/ethernet comms with the panel
                 await self._stopCommsTask()
 
@@ -2229,11 +2247,11 @@ class VisonicClient:
 
                 # Shutdown the protocol handler and any tasks it uses
                 if self.visonicProtocol is not None:
-                    self.logstate_debug(f"........... Shutting down Visonic Protocol Handler")
+                    self.logstate_debug("........... Shutting down Visonic Protocol Handler")
                     self.visonicProtocol.shutdownOperation()
 
             # Reset connection state while preserving live entity subscriptions so reconnects rebind cleanly
-            self.logstate_debug(f"........... Initialising Client Variables to default to prevent any further interaction")
+            self.logstate_debug("........... Initialising Client Variables to default to prevent any further interaction")
             self._initialise(preserve_entities=True)
             # Notify existing entities so they transition cleanly to unavailable while disconnected
             self._fire_on_change_handlers()
@@ -2307,10 +2325,10 @@ class VisonicClient:
             self.logstate_debug(f"_async_panel_start, connecting   ... {force=}   {self.totalAttempts=}")
 
             try:
-                attemptCounter = 0        
-                #self.logstate_debug(f"     {attemptCounter} of {self.totalAttempts}")
-                while force or attemptCounter < self.totalAttempts:
-                    self.logstate_debug(f"........... connection attempt {attemptCounter + 1} of {1 if force else self.totalAttempts}{'     (with no future reconnections)' if force else ''}")
+                attemptCounter = 0
+                notified_problem = False
+                while not self._unloading and (force or self.totalAttempts > 0):
+                    self.logstate_debug(f"........... connection attempt {attemptCounter + 1} of {1 if (force and self.totalAttempts == 0) else self.totalAttempts}{'     (with no future reconnections)' if (force and self.totalAttempts == 0) else ''}")
                     if await self._async_connect_comms():
                         # Connection to the panel has been initially successful
                         self.logstate_debug("........... connection made")
@@ -2322,44 +2340,58 @@ class VisonicClient:
                             else:
                                 self.logstate_debug("Creating Main Alarm Panel Entity to report state")
                                 await self._setupVisonicEntity(ALARM_PANEL_DOMAIN, True)
-                        
+
                         self._fireHAEvent(event_id = PanelCondition.CONNECTION, datadictionary = {"state": "connected", "attempt": attemptCounter + 1})
                         return True
                     # Failed so set up for next loop around
                     self._fireHAEvent(event_id = PanelCondition.CONNECTION, datadictionary = {"state": "failedattempt", "attempt": attemptCounter + 1})
                     attemptCounter += 1
                     force = False
-                    if attemptCounter < self.totalAttempts:
-                        import random
-                        base_delay = max(5.0, float(self.delayBetweenAttempts))
-                        backoff_delay = min(base_delay * (2 ** min(attemptCounter - 1, 4)), 600.0)
-                        jittered_delay = max(1, int(round(backoff_delay * random.uniform(0.85, 1.15))))
-                        self.logstate_debug(f"........... connection attempt delay {jittered_delay} seconds (attempt {attemptCounter})")
-                        try:
-                            for i in range(jittered_delay):
-                                await asyncio.sleep(1.0)
-                                if self.visonicProtocol is None:
-                                    # The connection has been stopped
-                                    return False
-                        except asyncio.CancelledError:
-                            raise
-                        except Exception:
-                            self.logstate_debug(f"........... connection attempt delay exception")
-                    if self.visonicProtocol is None:
+
+                    if self.totalAttempts <= 0:
+                        break
+
+                    if attemptCounter >= self.totalAttempts and not notified_problem:
+                        notified_problem = True
+                        self._fire_on_change_handlers()
+                        self._notify_entities_disconnected()
+                        self.createNotification(
+                            AvailableNotifications.CONNECTION_PROBLEM,
+                            f"Failed to connect into Visonic Alarm Panel {self.getPanelID()}. Will keep retrying in the background."
+                        )
+
+                    import random
+                    base_delay = max(5.0, float(self.delayBetweenAttempts))
+                    backoff_delay = min(base_delay * (2 ** min(attemptCounter - 1, 4)), 600.0)
+                    jittered_delay = max(1, int(round(backoff_delay * random.uniform(0.85, 1.15))))
+                    self.logstate_debug(f"........... connection attempt delay {jittered_delay} seconds (attempt {attemptCounter})")
+                    try:
+                        for i in range(jittered_delay):
+                            await asyncio.sleep(1.0)
+                            if self._unloading or self.visonicProtocol is None:
+                                # The connection has been stopped
+                                return False
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception:
+                        self.logstate_debug("........... connection attempt delay exception")
+                    if self._unloading or self.visonicProtocol is None:
                         # The connection has been stopped
                         return False
 
                 await self.async_panel_stop()
 
-                self.createNotification(
-                    AvailableNotifications.CONNECTION_PROBLEM,
-                    f"Failed to connect into Visonic Alarm Panel {self.getPanelID()}. Check Your Network and the Configuration Settings."
-                )
-                #self.logstate_debug("Giving up on trying to connect, sorry")
+                if not notified_problem:
+                    self.createNotification(
+                        AvailableNotifications.CONNECTION_PROBLEM,
+                        f"Failed to connect into Visonic Alarm Panel {self.getPanelID()}. Check Your Network and the Configuration Settings."
+                    )
+            except asyncio.CancelledError:
+                raise
             except Exception as ex:
                 # Do not cause a full Home Assistant Exception, keep it local here
                 self.logstate_warning(f"........... _async_panel_start, caused exception {ex}")
-                
+
             return False
 
         if self.SystemStarted:
@@ -2399,7 +2431,7 @@ class VisonicClient:
                             self._stop_listener_registered = True
 
                             async def _on_ha_stop(_event) -> None:
-                                await self.async_panel_stop(killRestart=True)
+                                await self.async_panel_stop(killRestart=True, unloading=True)
 
                             self.entry.async_on_unload(
                                 self.hass.bus.async_listen_once(

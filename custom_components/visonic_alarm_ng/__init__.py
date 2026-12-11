@@ -709,7 +709,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: VisonicConfigEntry):
     if data is not None and data.client is not None:
         p = data.client.getPanelID()
         # stop all activity in the client (comms, protocol, coordinators)
-        await data.client.async_panel_stop(killRestart=True)
+        await data.client.async_panel_stop(killRestart=True, unloading=True)
         # unload platforms strictly within async_unload_entry
         unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
         data.client.killMyDispatchers(entry)

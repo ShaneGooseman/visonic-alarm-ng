@@ -4,6 +4,24 @@ Todos los cambios relevantes de **Visonic Alarm NG** (`visonic_alarm_ng`), forke
 
 All notable changes to **Visonic Alarm NG** (`visonic_alarm_ng`), forked from [davesmeghead/visonic](https://github.com/davesmeghead/visonic) (`0.12.6.0`). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [SemVer](https://semver.org/).
 
+## [1.2.13] - 2026-12-11
+
+### Español
+
+#### Corregido
+- **Reconexión automática tras caídas del panel o del proxy (`core/client.py`, `__init__.py`):**
+  - `_initialise(preserve_entities=True)` ya no borra `totalAttempts` ni `delayBetweenAttempts` durante un reinicio de conexión.
+  - Cuando `retry_connection_count > 0`, tras agotar los intentos iniciales se notifica el problema y se marcan las entidades como no disponibles, pero la integración continúa reintentando en segundo plano con backoff exponencial acotado (hasta 600 s) hasta recuperar la conexión o descargar la integración.
+  - `onProblem` fuerza ahora un reinicio completo del protocolo (`allow_comms=False`), `async_reconnect_and_restart` no aborta un reinicio ya en curso y `async_panel_stop` cancela `doingRestart` aunque `SystemStarted` sea `False`.
+
+### English
+
+#### Fixed
+- **Automatic recovery after panel or proxy disconnections (`core/client.py`, `__init__.py`):**
+  - `_initialise(preserve_entities=True)` no longer resets `totalAttempts` or `delayBetweenAttempts` during a connection restart.
+  - When `retry_connection_count > 0`, after exhausting the initial attempts the integration notifies the connection problem and marks entities unavailable, while continuing to retry in the background with capped exponential backoff (up to 600 s) until the connection recovers or the entry is unloaded.
+  - `onProblem` now forces a full protocol restart (`allow_comms=False`), `async_reconnect_and_restart` no longer cancels an active restart, and `async_panel_stop` cancels `doingRestart` even when `SystemStarted` is `False`.
+
 ## [1.2.12] - 2026-12-04
 
 ### Español
